@@ -1,0 +1,542 @@
+function getDayMeals(dayId) {
+  if (!state.meals[dayId]) {
+    state.meals[dayId] = [
+      { id: dayId + '-1', title: 'Завтрак', time: '08:00', items: [] },
+      { id: dayId + '-2', title: 'Обед', time: '13:00', items: [] },
+      { id: dayId + '-3', title: 'Ужин', time: '19:00', items: [] },
+      { id: dayId + '-4', title: '', time: '', items: [], custom: true },
+    ];
+  }
+  return state.meals[dayId];
+}
+
+function getExpiryInfo(dateStr) {
+  if (!dateStr) return { text: 'Срок не указан', status: 'ok' };
+  const t = new Date(getTodayISO() + 'T00:00:00');
+  const e = new Date(dateStr + 'T00:00:00');
+  const diff = Math.round((e - t) / 86400000);
+  if (diff < 0) return { text: 'Уже хана. Выбросьте', status: 'expired' };
+  if (diff === 0) return { text: 'Хана сегодня!', status: 'warning' };
+  if (diff === 1) return { text: 'Хана скоро через 1 день', status: 'warning' };
+  if (diff <= 3) return { text: `Хана скоро через ${diff} дн.`, status: 'warning' };
+  const [y, m, d] = dateStr.split('-');
+  return { text: `Хана ${d}.${m}.${y}`, status: 'ok' };
+}
+
+function getNotifications() {
+  const list = [];
+  state.items.forEach(it => {
+    const info = getExpiryInfo(it.expiryDate);
+    if (info.status === 'expired') list.push({ text: `${it.name} — хана`, cls: 'dot-red' });
+    else if (info.status === 'warning') list.push({ text: `${it.name} — скоро хана`, cls: 'dot-amber' });
+  });
+  list.push({ text: 'Купите виски', cls: 'dot-blue' });
+  return list;
+}
+
+function scrollActiveDayIntoView() {
+  const rail = document.getElementById('days-rail');
+  const activeBtn = rail ? rail.querySelector('.rail-btn.active') : null;
+  if (rail && activeBtn) {
+    rail.scrollTop = activeBtn.offsetTop - rail.clientHeight / 2 + activeBtn.clientHeight / 2;
+  }
+}
+
+function render(keepRailScroll = false) {
+  const prevScroll = document.getElementById('days-rail')?.scrollTop || 0;
+  const root = document.getElementById('app');
+  const isLeft = state.handedness === 'left';
+  const todayISO = getTodayISO();
+  const notifs = getNotifications();
+  const shownNotifs = state.notifExpanded ? notifs : notifs.slice(0, 3);
+
+  let workspaceHTML = '';
+
+  if (state.tab === 'calendar' || state.tab === 'storage') {
+    let cardContent = '';
+    let sideRail = '';
+
+    if (state.tab === 'calendar') {
+      const meals = getDayMeals(state.selectedDay);
+      const isNotToday = state.selectedDay !== todayISO;
+
+      cardContent = `
+        <div class="day-banner">
+          <span>${formatFullDateTitle(state.selectedDay)}</span>
+          ${isNotToday ? `<button class="today-pill" onclick="jumpToDate('${todayISO}')">Сегодня</button>` : ''}
+        </div>
+        <div class="scroll-area">
+          ${meals.map(m => {
+            const dishes = state.search.trim()
+              ? m.items.filter(d => d.toLowerCase().includes(state.search.toLowerCase()))
+              : m.items;
+            const title = m.custom && !m.title ? '...' : m.title;
+            const time = m.custom && !m.time ? '.....' : m.time;
+
+            return `
+              <div class="meal-slot">
+                <div class="meal-header"><span>${title}</span><span>${time}</span></div>
+                ${dishes.length ? `
+                  <div>
+                    ${dishes.map((d, i) => `
+                      <div class="dish-row">
+                        <div class="dish-text">${d}</div>
+                        <button class="del-dish" onclick="removeDish('${m.id}', ${i})">×</button>
+                      </div>
+                    `).join('')}
+                    <button class="add-more-link" onclick="openMealModal('${m.id}')">+ добавить ещё</button>
+                  </div>
+                ` : `
+                  <div class="center-plus-wrap">
+                    <button class="icon-btn" onclick="openMealModal('${m.id}')">${SVG.plusBox}</button>
+                  </div>
+                `}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      sideRail = `
+        <div class="side-rail-wrap">
+          <div class="side-rail" id="days-rail">
+            ${state.days.map(d => `
+              <button class="rail-btn ${d.id === state.selectedDay ? 'active' : ''} ${d.isToday ? 'is-today' : ''}"
+                      onclick="selectDay('${d.id}')">
+                <span style="font-size:15px">${d.dow}</span>
+                <span style="font-size:16px">${d.date}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div class="rail-date-pick" title="Выбрать любую дату">
+            ${SVG.calendar}
+            <input type="date" class="hidden-date-input" value="${state.selectedDay}" onchange="jumpToDate(this.value)" />
+          </div>
+        </div>
+      `;
+
+    } else {
+      const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0];
+      const filtered = state.items.filter(it => {
+        const matchSt = state.search.trim() ? true : it.storageId === state.selectedStorage;
+        const matchQ = it.name.toLowerCase().includes(state.search.toLowerCase());
+        return matchSt && matchQ;
+      });
+      const selCount = state.items.filter(i => i.selected).length;
+
+      cardContent = `
+        <div class="storage-header">
+          <div class="storage-title">${state.search.trim() ? 'Поиск по всем схронам' : currentSt.name}</div>
+          ${selCount > 0 ? `<button class="bulk-del-btn" onclick="deleteSelected()">Удалить (${selCount})</button>` : ''}
+        </div>
+        <div class="scroll-area" style="padding:12px">
+          ${filtered.length === 0 ? `<div style="text-align:center;color:#9CA3AF;font-size:14px;padding:40px 0">В этой ячейке пока пусто</div>` : ''}
+          ${filtered.map(it => {
+            const exp = getExpiryInfo(it.expiryDate);
+            return `
+              <div class="prod-card ${exp.status === 'warning' ? 'urgent' : ''}">
+                <div class="prod-top">
+                  <div class="prod-left">
+                    <button class="checkbox ${it.selected ? 'checked' : ''}" onclick="toggleSelect('${it.id}')">
+                      ${it.selected ? SVG.check : ''}
+                    </button>
+                    <div class="prod-name">${it.name}</div>
+                  </div>
+                  <div class="prod-qty">${it.qty} ${it.unit}</div>
+                </div>
+                <div class="prod-bottom">
+                  <div class="prod-exp ${exp.status}">${exp.text}</div>
+                  <button class="icon-btn" style="padding:4px" onclick="openProductModal('${it.id}')">${SVG.edit}</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+          <div class="center-plus-wrap" style="padding-top:16px">
+            <button class="icon-btn" onclick="openProductModal(null)">
+              ${SVG.plusBox} <span style="font-size:14px;font-weight:500">Добавить продукт</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      sideRail = `
+        <div class="side-rail-wrap">
+          <div class="side-rail storage-rail">
+            <button class="rail-btn" onclick="openNewStorageModal()" title="Новая ячейка">${SVG.plusBox}</button>
+            ${state.storages.map(st => `
+              <button class="rail-btn ${st.id === state.selectedStorage && !state.search.trim() ? 'active' : ''}"
+                      onclick="selectStorage('${st.id}')" title="${st.name}">
+                ${SVG[st.icon] || SVG.fridge}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    workspaceHTML = `
+      <div class="workspace ${isLeft ? 'left-hand' : ''}">
+        <div class="main-card">${cardContent}</div>
+        ${sideRail}
+      </div>
+    `;
+  } else {
+    workspaceHTML = `
+      <div class="workspace">
+        <div class="main-card">
+          <div class="placeholder-box">
+            <div style="background:#F4F2ED;padding:16px;border-radius:18px;margin-bottom:12px">
+              ${state.tab === 'recipes' ? SVG.recipes : SVG.shopping}
+            </div>
+            <div style="font-size:18px;font-weight:700;margin-bottom:6px">
+              Раздел «${state.tab === 'recipes' ? 'Рецепты' : 'Покупки'}»
+            </div>
+            <div style="font-size:13.5px;color:#6B7280;max-width:240px">
+              Спроектируем следующим этапом. Сейчас полностью работают «Календарь» и «Схроны».
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  root.innerHTML = `
+    <div class="top-bar ${isLeft ? 'left-hand' : ''}">
+      <div class="notif-card" onclick="toggleNotif()">
+        <div class="notif-left">
+          <div style="flex-shrink:0">${SVG.bell}</div>
+          <div class="notif-list">
+            ${shownNotifs.map(n => `
+              <div class="notif-item"><span class="dot ${n.cls}"></span><span>${n.text}</span></div>
+            `).join('')}
+          </div>
+        </div>
+        <div style="transform:${state.notifExpanded ? 'rotate(180deg)' : 'none'}">${SVG.chevron}</div>
+      </div>
+      <button class="settings-btn" onclick="openSettings()">${SVG.settings}</button>
+    </div>
+
+    ${workspaceHTML}
+
+    <div class="search-wrap">
+      <div class="search-box">
+        ${SVG.search}
+        <input class="search-input" type="text" placeholder="Найти продукт/рецепт.."
+               value="${state.search}" oninput="updateSearch(this.value)" />
+        ${state.search ? `<button class="close-btn" style="font-size:14px" onclick="updateSearch('')">✕</button>` : ''}
+        <button class="icon-btn" style="padding:2px" onclick="alert('Фильтры: скоро портятся, по ячейкам, по членам семьи')">${SVG.sliders}</button>
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-btn ${state.tab === 'recipes' ? 'active' : ''}" onclick="switchTab('recipes')">${SVG.recipes}<span>Рецепты</span></button>
+      <button class="nav-btn ${state.tab === 'calendar' ? 'active' : ''}" onclick="switchTab('calendar')">${SVG.calendar}<span>Календарь</span></button>
+      <button class="nav-btn ${state.tab === 'shopping' ? 'active' : ''}" onclick="switchTab('shopping')">${SVG.shopping}<span>Покупки</span></button>
+      <button class="nav-btn ${state.tab === 'storage' ? 'active' : ''}" onclick="switchTab('storage')">${SVG.fridge}<span>Схроны</span></button>
+    </div>
+
+    ${renderModal()}
+  `;
+
+  if (state.tab === 'calendar') {
+    if (keepRailScroll && document.getElementById('days-rail')) {
+      document.getElementById('days-rail').scrollTop = prevScroll;
+    } else {
+      scrollActiveDayIntoView();
+    }
+  }
+}
+
+function renderModal() {
+  if (!state.modal) return '';
+
+  if (state.modal.type === 'settings') {
+    const [y, m, d] = getTodayISO().split('-');
+    return `
+      <div class="modal-backdrop" onclick="closeModal(event)">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-head">
+            <div class="modal-title">Настройки интерфейса</div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="field">
+            <span class="label">Режим управления одной рукой</span>
+            <div class="seg-control">
+              <button class="seg-btn ${state.handedness === 'left' ? 'active' : ''}" onclick="setHand('left')">Левша (слева)</button>
+              <button class="seg-btn ${state.handedness === 'right' ? 'active' : ''}" onclick="setHand('right')">Правша (справа)</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#6B7280;background:#FAF9F6;padding:12px;border-radius:12px;margin-bottom:14px">
+            Автосохранение активно (данные хранятся в памяти устройства).<br/>
+            Сегодня: <b>${d}.${m}.${y}</b>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="primary-btn" onclick="closeModal()">Готово</button>
+            <button class="secondary-btn" onclick="resetDemoData()">Сбросить данные к исходным</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (state.modal.type === 'meal') {
+    const meal = getDayMeals(state.selectedDay).find(m => m.id === state.modal.mealId);
+    return `
+      <div class="modal-backdrop" onclick="closeModal(event)">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-head">
+            <div class="modal-title">Приём пищи</div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="row-3 field">
+            <div>
+              <span class="label">Название</span>
+              <input id="m-title" class="input" type="text" value="${meal.title}" placeholder="Например: Перекус" />
+            </div>
+            <div>
+              <span class="label">Время</span>
+              <input id="m-time" class="input" type="time" value="${meal.time || '16:00'}" />
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Блюдо или напиток (можно несколько с новой строки)</span>
+            <textarea id="m-dish" class="textarea" rows="3" placeholder="Например: Сырники со сметаной"></textarea>
+          </div>
+          <button class="primary-btn" onclick="saveMealForm('${meal.id}')">Сохранить в календарь</button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (state.modal.type === 'product') {
+    const it = state.modal.itemId ? state.items.find(i => i.id === state.modal.itemId) : null;
+    return `
+      <div class="modal-backdrop" onclick="closeModal(event)">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-head">
+            <div class="modal-title">${it ? 'Редактировать продукт' : 'Новый продукт'}</div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="field">
+            <span class="label">Название продукта</span>
+            <input id="p-name" class="input" type="text" value="${it ? it.name : ''}" placeholder="Например: Сыр Моцарелла" />
+          </div>
+          <div class="row-2 field">
+            <div>
+              <span class="label">Ячейка хранения</span>
+              <select id="p-storage" class="select">
+                ${state.storages.map(s => `<option value="${s.id}" ${(it ? it.storageId : state.selectedStorage) === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="row-2">
+              <div>
+                <span class="label">Кол-во</span>
+                <input id="p-qty" class="input" type="text" value="${it ? it.qty : '1'}" />
+              </div>
+              <div>
+                <span class="label">Ед.</span>
+                <select id="p-unit" class="select">
+                  ${['шт','г','кг','мл','л'].map(u => `<option value="${u}" ${(it ? it.unit : 'шт') === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#FAF9F6;padding:14px;border-radius:16px;margin-bottom:16px;border:1px solid #E6E4DF">
+            <div class="seg-control">
+              <button class="seg-btn ${state.expiryMode === 'direct' ? 'active' : ''}" onclick="setExpMode('direct')">Дата окончания</button>
+              <button class="seg-btn ${state.expiryMode === 'calc' ? 'active' : ''}" onclick="setExpMode('calc')">Производство + срок</button>
+            </div>
+            ${state.expiryMode === 'direct' ? `
+              <div>
+                <span class="label">Годен до</span>
+                <input id="p-exp" class="input" style="background:#FFFFFF" type="date" value="${it ? it.expiryDate : addDaysToDate(getTodayISO(), 3)}" />
+              </div>
+            ` : `
+              <div class="row-2">
+                <div>
+                  <span class="label">Дата производства</span>
+                  <input id="p-prod" class="input" style="background:#FFFFFF" type="date" value="${getTodayISO()}" />
+                </div>
+                <div>
+                  <span class="label">Срок (дней)</span>
+                  <input id="p-days" class="input" style="background:#FFFFFF" type="number" value="5" />
+                </div>
+              </div>
+            `}
+          </div>
+
+          <div style="display:flex;gap:8px">
+            ${it ? `<button class="danger-btn" onclick="deleteProduct('${it.id}')">Удалить</button>` : ''}
+            <button class="primary-btn" onclick="saveProductForm('${it ? it.id : ''}')">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (state.modal.type === 'newStorage') {
+    const icons = ['fridge', 'freezer', 'pantry', 'sweets', 'bar'];
+    return `
+      <div class="modal-backdrop" onclick="closeModal(event)">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-head">
+            <div class="modal-title">Новая ячейка хранения</div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="field">
+            <span class="label">Название ячейки</span>
+            <input id="st-name" class="input" type="text" placeholder="Например: Полка соусов" />
+          </div>
+          <div class="field">
+            <span class="label">Значок хранилища</span>
+            <div class="icon-picker">
+              ${icons.map(ic => `
+                <button class="icon-opt ${state.newStorageIcon === ic ? 'active' : ''}" onclick="pickStIcon('${ic}')">${SVG[ic]}</button>
+              `).join('')}
+            </div>
+          </div>
+          <button class="primary-btn" onclick="createStorage()">Создать ячейку</button>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
+// Действия
+window.switchTab = (t) => { state.tab = t; saveState(); render(); };
+
+window.selectDay = (iso) => {
+  state.selectedDay = iso;
+  // Если подошли близко к краю ленты — достраиваем дни вокруг выбранного
+  const idx = state.days.findIndex(d => d.id === iso);
+  if (idx <= 3 || idx >= state.days.length - 4) {
+    state.days = buildDaysList(iso);
+    saveState();
+    render(false);
+  } else {
+    saveState();
+    render(true);
+  }
+};
+
+window.jumpToDate = (iso) => {
+  if (!iso) return;
+  state.selectedDay = iso;
+  state.days = buildDaysList(iso);
+  saveState();
+  render(false);
+};
+
+window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; saveState(); render(); };
+window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(true); };
+window.openSettings = () => { state.modal = { type: 'settings' }; render(true); };
+window.setHand = (h) => { state.handedness = h; saveState(); render(true); };
+window.closeModal = () => { state.modal = null; render(true); };
+window.openMealModal = (mealId) => { state.modal = { type: 'meal', mealId }; render(true); };
+window.openProductModal = (itemId) => { state.expiryMode = 'direct'; state.modal = { type: 'product', itemId }; render(true); };
+window.setExpMode = (m) => { state.expiryMode = m; render(true); };
+window.openNewStorageModal = () => { state.newStorageIcon = 'fridge'; state.modal = { type: 'newStorage' }; render(true); };
+window.pickStIcon = (ic) => { state.newStorageIcon = ic; render(true); };
+
+window.resetDemoData = () => {
+  if (!confirm('Вернуть исходные тестовые продукты и расписание?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  const fresh = getDefaultData();
+  Object.assign(state, fresh, { days: buildDaysList(fresh.selectedDay), modal: null, search: '' });
+  saveState();
+  render();
+};
+
+window.updateSearch = (val) => {
+  state.search = val;
+  render(true);
+  const inp = document.querySelector('.search-input');
+  if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+};
+
+window.saveMealForm = (mealId) => {
+  const title = document.getElementById('m-title').value.trim();
+  const time = document.getElementById('m-time').value;
+  const dishRaw = document.getElementById('m-dish').value;
+  const meals = getDayMeals(state.selectedDay);
+  const m = meals.find(x => x.id === mealId);
+  if (m) {
+    m.title = title || m.title || 'Перекус';
+    m.time = time || m.time || '16:00';
+    m.custom = false;
+    const lines = dishRaw.split('\n').map(s => s.trim()).filter(Boolean);
+    m.items.push(...lines);
+  }
+  state.modal = null;
+  saveState();
+  render(true);
+};
+
+window.removeDish = (mealId, idx) => {
+  const m = getDayMeals(state.selectedDay).find(x => x.id === mealId);
+  if (m) m.items.splice(idx, 1);
+  saveState();
+  render(true);
+};
+
+window.toggleSelect = (id) => {
+  const it = state.items.find(x => x.id === id);
+  if (it) it.selected = !it.selected;
+  saveState();
+  render();
+};
+
+window.deleteSelected = () => {
+  state.items = state.items.filter(x => !x.selected);
+  saveState();
+  render();
+};
+
+window.saveProductForm = (id) => {
+  const name = document.getElementById('p-name').value.trim();
+  if (!name) return;
+  const storageId = document.getElementById('p-storage').value;
+  const qty = document.getElementById('p-qty').value.trim() || '1';
+  const unit = document.getElementById('p-unit').value;
+
+  let expiryDate = '';
+  if (state.expiryMode === 'direct') {
+    expiryDate = document.getElementById('p-exp').value;
+  } else {
+    const prod = document.getElementById('p-prod').value;
+    const days = Number(document.getElementById('p-days').value || 0);
+    if (prod) expiryDate = addDaysToDate(prod, days);
+  }
+
+  if (id) {
+    const it = state.items.find(x => x.id === id);
+    if (it) Object.assign(it, { name, storageId, qty, unit, expiryDate });
+  } else {
+    state.items.unshift({ id: 'p-' + Date.now(), name, storageId, qty, unit, expiryDate, selected: false });
+  }
+  state.modal = null;
+  saveState();
+  render();
+};
+
+window.deleteProduct = (id) => {
+  state.items = state.items.filter(x => x.id !== id);
+  state.modal = null;
+  saveState();
+  render();
+};
+
+window.createStorage = () => {
+  const name = document.getElementById('st-name').value.trim();
+  if (!name) return;
+  const id = 'st-' + Date.now();
+  state.storages.unshift({ id, name, icon: state.newStorageIcon });
+  state.selectedStorage = id;
+  state.modal = null;
+  saveState();
+  render();
+};
+
+render();
