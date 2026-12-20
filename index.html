@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Схроны и Календарь — Прототип</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Схроны и Календарь</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
     body {
@@ -281,6 +283,10 @@
       width: 100%; background: #1C1B1A; color: #FFFFFF; border: none;
       border-radius: 16px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer;
     }
+    .secondary-btn {
+      width: 100%; background: #F4F2ED; color: #1C1B1A; border: none;
+      border-radius: 16px; padding: 12px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    }
     .danger-btn {
       background: #FEF2F2; color: #DC2626; border: none; border-radius: 16px;
       padding: 14px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
@@ -301,7 +307,8 @@
   <div class="phone" id="app"></div>
 
   <script>
-    // SVG Иконки
+    const STORAGE_KEY = 'zhyr_app_state_v1';
+
     const SVG = {
       bell: `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/><circle cx="17.5" cy="6.5" r="3.5" fill="#F4F2ED"/><circle cx="17.5" cy="6.5" r="2.2" fill="#1C1B1A"/></svg>`,
       settings: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
@@ -321,20 +328,85 @@
       check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
     };
 
-    const TODAY = '2026-12-17';
+    // Получаем сегодняшнюю дату устройства в формате YYYY-MM-DD
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
 
-    // Состояние приложения
+    function addDaysToToday(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getDefaultData() {
+      return {
+        tab: 'calendar',
+        handedness: 'right',
+        selectedDay: 'thu17',
+        selectedStorage: 'fridge',
+        meals: {
+          thu17: [
+            { id: 'm1', title: 'Завтрак', time: '07:11', items: ['Гранола очень люблю Женечку'] },
+            { id: 'm2', title: 'Обед', time: '13:08', items: ['Пиво) с креветками', 'Виски, Аперолька'] },
+            { id: 'm3', title: 'Ужин', time: '18:41', items: [] },
+            { id: 'm4', title: '', time: '', items: [], custom: true },
+          ]
+        },
+        storages: [
+          { id: 'bar', name: 'Бар', icon: 'bar' },
+          { id: 'sweets', name: 'Шкаф сладости', icon: 'sweets' },
+          { id: 'pantry', name: 'Шкаф крупы', icon: 'pantry' },
+          { id: 'freezer', name: 'Морозильник', icon: 'freezer' },
+          { id: 'fridge', name: 'Холодильник', icon: 'fridge' },
+        ],
+        items: [
+          { id: 'p1', storageId: 'fridge', name: 'Помидор', qty: '2', unit: 'шт', expiryDate: addDaysToToday(1), selected: false },
+          { id: 'p2', storageId: 'fridge', name: 'Банан', qty: '500', unit: 'кг', expiryDate: addDaysToToday(-1), selected: false },
+          { id: 'p3', storageId: 'fridge', name: 'Молоко', qty: '500', unit: 'мл', expiryDate: addDaysToToday(6), selected: false },
+          { id: 'p4', storageId: 'freezer', name: 'Креветки королевские', qty: '1', unit: 'кг', expiryDate: addDaysToToday(90), selected: false },
+          { id: 'p5', storageId: 'bar', name: 'Апероль', qty: '700', unit: 'мл', expiryDate: addDaysToToday(365), selected: false },
+          { id: 'p6', storageId: 'sweets', name: 'Гранола медовая', qty: '350', unit: 'г', expiryDate: addDaysToToday(60), selected: false },
+        ]
+      };
+    }
+
+    function loadSavedState() {
+      const defaults = getDefaultData();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          tab: parsed.tab || defaults.tab,
+          handedness: parsed.handedness || defaults.handedness,
+          selectedDay: parsed.selectedDay || defaults.selectedDay,
+          selectedStorage: parsed.selectedStorage || defaults.selectedStorage,
+          meals: parsed.meals || defaults.meals,
+          storages: Array.isArray(parsed.storages) && parsed.storages.length ? parsed.storages : defaults.storages,
+          items: Array.isArray(parsed.items) ? parsed.items : defaults.items,
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    const saved = loadSavedState();
+
     const state = {
-      tab: 'calendar', // 'calendar' | 'storage' | 'recipes' | 'shopping'
-      handedness: 'right', // 'right' | 'left'
-      selectedDay: 'thu17',
-      selectedStorage: 'fridge',
+      ...saved,
       search: '',
       notifExpanded: false,
-      modal: null, // null | { type: 'settings' } | { type: 'meal', mealId } | { type: 'product', itemId? } | { type: 'newStorage' }
-      expiryMode: 'direct', // 'direct' | 'calc'
+      modal: null,
+      expiryMode: 'direct',
       newStorageIcon: 'fridge',
-
       days: [
         { id: 'sun13', dow: 'Вс', date: '13' },
         { id: 'mon14', dow: 'Пн', date: '14' },
@@ -344,34 +416,25 @@
         { id: 'fri18', dow: 'Пт', date: '18' },
         { id: 'sat19', dow: 'Сб', date: '19' },
         { id: 'sun20', dow: 'Вс', date: '20' },
-      ],
-
-      meals: {
-        thu17: [
-          { id: 'm1', title: 'Завтрак', time: '07:11', items: ['Гранола очень люблю Женечку'] },
-          { id: 'm2', title: 'Обед', time: '13:08', items: ['Пиво) с креветками', 'Виски, Аперолька'] },
-          { id: 'm3', title: 'Ужин', time: '18:41', items: [] },
-          { id: 'm4', title: '', time: '', items: [], custom: true },
-        ]
-      },
-
-      storages: [
-        { id: 'bar', name: 'Бар', icon: 'bar' },
-        { id: 'sweets', name: 'Шкаф сладости', icon: 'sweets' },
-        { id: 'pantry', name: 'Шкаф крупы', icon: 'pantry' },
-        { id: 'freezer', name: 'Морозильник', icon: 'freezer' },
-        { id: 'fridge', name: 'Холодильник', icon: 'fridge' },
-      ],
-
-      items: [
-        { id: 'p1', storageId: 'fridge', name: 'Помидор', qty: '2', unit: 'шт', expiryDate: '2026-12-18', selected: false },
-        { id: 'p2', storageId: 'fridge', name: 'Банан', qty: '500', unit: 'кг', expiryDate: '2026-12-16', selected: false },
-        { id: 'p3', storageId: 'fridge', name: 'Молоко', qty: '500', unit: 'мл', expiryDate: '2026-12-23', selected: false },
-        { id: 'p4', storageId: 'freezer', name: 'Креветки королевские', qty: '1', unit: 'кг', expiryDate: '2027-03-10', selected: false },
-        { id: 'p5', storageId: 'bar', name: 'Апероль', qty: '700', unit: 'мл', expiryDate: '2028-01-01', selected: false },
-        { id: 'p6', storageId: 'sweets', name: 'Гранола медовая', qty: '350', unit: 'г', expiryDate: '2027-02-15', selected: false },
       ]
     };
+
+    function saveState() {
+      try {
+        const dataToSave = {
+          tab: state.tab,
+          handedness: state.handedness,
+          selectedDay: state.selectedDay,
+          selectedStorage: state.selectedStorage,
+          meals: state.meals,
+          storages: state.storages,
+          items: state.items
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+      } catch (e) {
+        console.warn('Не удалось сохранить в localStorage:', e);
+      }
+    }
 
     function getDayMeals(dayId) {
       if (!state.meals[dayId]) {
@@ -387,7 +450,8 @@
 
     function getExpiryInfo(dateStr) {
       if (!dateStr) return { text: 'Срок не указан', status: 'ok' };
-      const t = new Date(TODAY + 'T00:00:00');
+      const todayISO = getTodayISO();
+      const t = new Date(todayISO + 'T00:00:00');
       const e = new Date(dateStr + 'T00:00:00');
       const diff = Math.round((e - t) / 86400000);
       if (diff < 0) return { text: 'Уже хана. Выбросьте', status: 'expired' };
@@ -461,7 +525,6 @@
           `).join('') + `</div>`;
 
         } else {
-          // Схроны
           const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0];
           const filtered = state.items.filter(it => {
             const matchSt = state.search.trim() ? true : it.storageId === state.selectedStorage;
@@ -587,6 +650,7 @@
       if (!state.modal) return '';
 
       if (state.modal.type === 'settings') {
+        const [y, m, d] = getTodayISO().split('-');
         return `
           <div class="modal-backdrop" onclick="closeModal(event)">
             <div class="modal-sheet" onclick="event.stopPropagation()">
@@ -601,10 +665,14 @@
                   <button class="seg-btn ${state.handedness === 'right' ? 'active' : ''}" onclick="setHand('right')">Правша (справа)</button>
                 </div>
               </div>
-              <div style="font-size:12px;color:#6B7280;background:#FAF9F6;padding:12px;border-radius:12px;margin-bottom:16px">
-                Демо-дата для проверки сроков годности: <b>17.12.2026</b>
+              <div style="font-size:12px;color:#6B7280;background:#FAF9F6;padding:12px;border-radius:12px;margin-bottom:14px">
+                Автосохранение активно (данные хранятся в памяти устройства).<br/>
+                Текущая дата устройства: <b>${d}.${m}.${y}</b>
               </div>
-              <button class="primary-btn" onclick="closeModal()">Готово</button>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <button class="primary-btn" onclick="closeModal()">Готово</button>
+                <button class="secondary-btn" onclick="resetDemoData()">Сбросить данные к исходным</button>
+              </div>
             </div>
           </div>
         `;
@@ -681,13 +749,13 @@
                 ${state.expiryMode === 'direct' ? `
                   <div>
                     <span class="label">Годен до</span>
-                    <input id="p-exp" class="input" style="background:#FFFFFF" type="date" value="${it ? it.expiryDate : '2026-12-20'}" />
+                    <input id="p-exp" class="input" style="background:#FFFFFF" type="date" value="${it ? it.expiryDate : addDaysToToday(3)}" />
                   </div>
                 ` : `
                   <div class="row-2">
                     <div>
                       <span class="label">Дата производства</span>
-                      <input id="p-prod" class="input" style="background:#FFFFFF" type="date" value="2026-12-15" />
+                      <input id="p-prod" class="input" style="background:#FFFFFF" type="date" value="${getTodayISO()}" />
                     </div>
                     <div>
                       <span class="label">Срок (дней)</span>
@@ -735,19 +803,28 @@
       return '';
     }
 
-    // Действия
-    window.switchTab = (t) => { state.tab = t; render(); };
-    window.selectDay = (d) => { state.selectedDay = d; render(); };
-    window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; render(); };
+    // Действия с автосохранением
+    window.switchTab = (t) => { state.tab = t; saveState(); render(); };
+    window.selectDay = (d) => { state.selectedDay = d; saveState(); render(); };
+    window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; saveState(); render(); };
     window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(); };
     window.openSettings = () => { state.modal = { type: 'settings' }; render(); };
-    window.setHand = (h) => { state.handedness = h; render(); };
+    window.setHand = (h) => { state.handedness = h; saveState(); render(); };
     window.closeModal = () => { state.modal = null; render(); };
     window.openMealModal = (mealId) => { state.modal = { type: 'meal', mealId }; render(); };
     window.openProductModal = (itemId) => { state.expiryMode = 'direct'; state.modal = { type: 'product', itemId }; render(); };
     window.setExpMode = (m) => { state.expiryMode = m; render(); };
     window.openNewStorageModal = () => { state.newStorageIcon = 'fridge'; state.modal = { type: 'newStorage' }; render(); };
     window.pickStIcon = (ic) => { state.newStorageIcon = ic; render(); };
+
+    window.resetDemoData = () => {
+      if (!confirm('Вернуть исходные тестовые продукты и расписание?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      const fresh = getDefaultData();
+      Object.assign(state, fresh, { modal: null, search: '' });
+      saveState();
+      render();
+    };
 
     window.updateSearch = (val) => {
       state.search = val;
@@ -770,23 +847,27 @@
         m.items.push(...lines);
       }
       state.modal = null;
+      saveState();
       render();
     };
 
     window.removeDish = (mealId, idx) => {
       const m = getDayMeals(state.selectedDay).find(x => x.id === mealId);
       if (m) m.items.splice(idx, 1);
+      saveState();
       render();
     };
 
     window.toggleSelect = (id) => {
       const it = state.items.find(x => x.id === id);
       if (it) it.selected = !it.selected;
+      saveState();
       render();
     };
 
     window.deleteSelected = () => {
       state.items = state.items.filter(x => !x.selected);
+      saveState();
       render();
     };
 
@@ -806,7 +887,10 @@
         if (prod) {
           const d = new Date(prod + 'T00:00:00');
           d.setDate(d.getDate() + days);
-          expiryDate = d.toISOString().split('T')[0];
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          expiryDate = `${y}-${m}-${day}`;
         }
       }
 
@@ -817,12 +901,14 @@
         state.items.unshift({ id: 'p-' + Date.now(), name, storageId, qty, unit, expiryDate, selected: false });
       }
       state.modal = null;
+      saveState();
       render();
     };
 
     window.deleteProduct = (id) => {
       state.items = state.items.filter(x => x.id !== id);
       state.modal = null;
+      saveState();
       render();
     };
 
@@ -833,6 +919,7 @@
       state.storages.unshift({ id, name, icon: state.newStorageIcon });
       state.selectedStorage = id;
       state.modal = null;
+      saveState();
       render();
     };
 
