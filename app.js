@@ -10,30 +10,109 @@ function getDayMeals(dayId) {
   return state.meals[dayId];
 }
 
-function getExpiryInfo(dateStr) {
-  if (!dateStr) return { text: 'Срок не указан', status: 'ok' };
+function getDaysPlural(n) {
+  const abs = Math.abs(n) % 100;
+  const n1 = abs % 10;
+  if (abs > 10 && abs < 20) return 'дней';
+  if (n1 > 1 && n1 < 5) return 'дня';
+  if (n1 === 1) return 'день';
+  return 'дней';
+}
+
+// Расчёт статуса продукта с учётом его индивидуального порога remindDays (1 день по умолчанию)
+function getExpiryInfo(item) {
+  const dateStr = item.expiryDate;
+  const threshold = item.remindDays !== undefined && item.remindDays !== null ? Number(item.remindDays) : 1;
+
+  if (!dateStr) return { text: 'Срок не указан', status: 'ok', diff: 999 };
   const t = new Date(getTodayISO() + 'T00:00:00');
   const e = new Date(dateStr + 'T00:00:00');
   const diff = Math.round((e - t) / 86400000);
-  if (diff < 0) return { text: 'Уже хана. Выбросьте', status: 'expired' };
-  if (diff === 0) return { text: 'Хана сегодня!', status: 'warning' };
-  if (diff === 1) return { text: 'Хана скоро через 1 день', status: 'warning' };
-  if (diff <= 3) return { text: `Хана скоро через ${diff} дн.`, status: 'warning' };
+
+  if (diff < 0) {
+    return { text: 'Уже хана. Выбросьте', status: 'expired', diff };
+  }
+  if (diff === 0) {
+    return { text: 'Хана сегодня!', status: 'warning', diff };
+  }
+  if (diff <= threshold) {
+    return { text: `Хана через ${diff} ${getDaysPlural(diff)}`, status: 'warning', diff };
+  }
   const [y, m, d] = dateStr.split('-');
-  return { text: `Хана ${d}.${m}.${y}`, status: 'ok' };
+  return { text: `Хана ${d}.${m}.${y}`, status: 'ok', diff };
 }
 
+// Формирование списка уведомлений: красные (просрочено) первыми, оранжевые (заканчиваются) вторыми
 function getNotifications() {
-  const list = [];
+  const redList = [];
+  const orangeList = [];
+
   state.items.forEach(it => {
-    const info = getExpiryInfo(it.expiryDate);
-    if (info.status === 'expired') list.push({ text: `${it.name} — хана`, cls: 'dot-red' });
-    else if (info.status === 'warning') list.push({ text: `${it.name} — скоро хана`, cls: 'dot-amber' });
+    const info = getExpiryInfo(it);
+    if (info.status === 'expired') {
+      redList.push({
+        priority: 1,
+        diff: info.diff,
+        text: `${it.name} — срок годности истёк`,
+        cls: 'dot-red'
+      });
+    } else if (info.status === 'warning') {
+      const whenText = info.diff === 0
+        ? 'заканчивается сегодня'
+        : `заканчивается через ${info.diff} ${getDaysPlural(info.diff)}`;
+      orangeList.push({
+        priority: 2,
+        diff: info.diff,
+        text: `${it.name} — ${whenText}`,
+        cls: 'dot-amber'
+      });
+    }
   });
-  if (list.length === 0) {
-    list.push({ text: 'Всё свежее, просрочки нет', cls: 'dot-blue' });
+
+  // Сортируем по степени срочности внутри каждой группы
+  redList.sort((a, b) => a.diff - b.diff);
+  orangeList.sort((a, b) => a.diff - b.diff);
+
+  const combined = [...redList, ...orangeList];
+  if (combined.length === 0) {
+    combined.push({ priority: 3, text: 'Всё свежее, просрочки нет', cls: 'dot-blue' });
   }
-  return list;
+  return combined;
+}
+
+// Проверка окна времени (по умолчанию 15:00 - 17:00) и отправка системного Push
+function checkAndSendScheduledPush(forceTest = false) {
+  if (!('Notification' in window)) return;
+  if (!forceTest && (!state.pushEnabled || Notification.permission !== 'granted')) return;
+
+  const notifs = getNotifications().filter(n => n.priority <= 2);
+  if (notifs.length === 0) {
+    if (forceTest) alert('Сейчас нет продуктов с истекающим или истёкшим сроком годности.');
+    return;
+  }
+
+  if (!forceTest) {
+    const todayISO = getTodayISO();
+    if (state.lastPushDate === todayISO) return; // Уже отправляли сегодня
+
+    const now = new Date();
+    const curMins = now.getHours() * 60 + now.getMinutes();
+
+    const [sh, sm] = (state.notifStart || '15:00').split(':').map(Number);
+    const [eh, em] = (state.notifEnd || '17:00').split(':').map(Number);
+    const startMins = sh * 60 + sm;
+    const endMins = eh * 60 + em;
+
+    if (curMins < startMins || curMins > endMins) return;
+
+    state.lastPushDate = todayISO;
+    saveLocalPrefs();
+  }
+
+  const bodyText = notifs.slice(0, 4).map(n => '• ' + n.text).join('\n');
+  new Notification('Схроны: проверьте сроки годности', {
+    body: bodyText
+  });
 }
 
 function scrollActiveDayIntoView() {
@@ -47,14 +126,14 @@ function scrollActiveDayIntoView() {
 function render(keepRailScroll = false) {
   const prevScroll = document.getElementById('days-rail')?.scrollTop || 0;
   const root = document.getElementById('app');
-   root.className = 'phone ' + (state.theme === 'lilac' ? 'theme-lilac' : '');
+  root.className = 'phone ' + (state.theme === 'lilac' ? 'theme-lilac' : '');
 
   if (state.authLoading) {
     root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#6B7280;font-size:15px;">Загрузка данных...</div>`;
     return;
   }
 
-  // ЭКРАН АВТОРИЗАЦИИ (По умолчанию сразу через Google)
+  // ЭКРАН АВТОРИЗАЦИИ
   if (!state.user) {
     const isLogin = state.authMode === 'login';
     root.innerHTML = `
@@ -91,11 +170,12 @@ function render(keepRailScroll = false) {
     return;
   }
 
-  // ОСНОВНОЕ ПРИЛОЖЕНИЕ (открывается сразу после авторизации)
+  // ОСНОВНОЕ ПРИЛОЖЕНИЕ
   const isLeft = state.handedness === 'left';
   const todayISO = getTodayISO();
   const notifs = getNotifications();
-  const shownNotifs = state.notifExpanded ? notifs : notifs.slice(0, 3);
+  // В свёрнутом виде 1 строка, в развёрнутом — до 3 строк
+  const visibleNotifs = state.notifExpanded ? notifs : notifs.slice(0, 1);
 
   let workspaceHTML = '';
 
@@ -179,7 +259,7 @@ function render(keepRailScroll = false) {
         <div class="scroll-area" style="padding:12px">
           ${filtered.length === 0 ? `<div style="text-align:center;color:#9CA3AF;font-size:14px;padding:40px 0">В этой ячейке пока пусто</div>` : ''}
           ${filtered.map(it => {
-            const exp = getExpiryInfo(it.expiryDate);
+            const exp = getExpiryInfo(it);
             const isChecked = state.selectedIds.has(it.id);
             return `
               <div class="prod-card ${exp.status === 'warning' ? 'urgent' : ''}">
@@ -252,10 +332,13 @@ function render(keepRailScroll = false) {
     <div class="top-bar ${isLeft ? 'left-hand' : ''}">
       <div class="notif-card" onclick="toggleNotif()">
         <div class="notif-left">
-          <div style="flex-shrink:0">${SVG.bell}</div>
-          <div class="notif-list">
-            ${shownNotifs.map(n => `
-              <div class="notif-item"><span class="dot ${n.cls}"></span><span>${n.text}</span></div>
+          <div style="flex-shrink:0;position:relative;">
+            ${SVG.bell}
+            ${notifs.length > 1 && !state.notifExpanded ? `<span style="position:absolute;top:-4px;right:-6px;background:#EF4444;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:10px;">${notifs.length}</span>` : ''}
+          </div>
+          <div class="notif-list" style="${state.notifExpanded ? 'max-height:58px;overflow-y:auto;' : ''}">
+            ${visibleNotifs.map(n => `
+              <div class="notif-item"><span class="dot ${n.cls}"></span><span style="overflow:hidden;text-overflow:ellipsis;">${n.text}</span></div>
             `).join('')}
           </div>
         </div>
@@ -310,6 +393,28 @@ function renderModal() {
           ${state.familyNotice ? `<div class="auth-error" style="background:#ECFDF5;color:#059669;">${state.familyNotice}</div>` : ''}
           ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
 
+          <!-- Настройка Push-уведомлений -->
+          <div style="background:#FAF9F6;padding:14px;border-radius:16px;margin-bottom:14px;border:1px solid #E6E4DF;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span style="font-size:13.5px;font-weight:700;">Push-уведомления о сроках</span>
+              <button class="seg-btn ${state.pushEnabled ? 'active' : ''}" style="padding:5px 12px;border:1px solid #E5E7EB;" onclick="togglePushNotifications()">
+                ${state.pushEnabled ? 'Включены' : 'Включить'}
+              </button>
+            </div>
+            <span class="label">Период отправки уведомлений:</span>
+            <div class="row-2">
+              <div>
+                <span class="label">С</span>
+                <input type="time" class="input" style="background:#FFFFFF;" value="${state.notifStart}" onchange="updateNotifWindow('start', this.value)" />
+              </div>
+              <div>
+                <span class="label">До</span>
+                <input type="time" class="input" style="background:#FFFFFF;" value="${state.notifEnd}" onchange="updateNotifWindow('end', this.value)" />
+              </div>
+            </div>
+            ${state.pushEnabled ? `<button class="add-more-link" style="margin-top:6px;" onclick="testPushNow()">Проверить уведомление сейчас</button>` : ''}
+          </div>
+
           <div class="invite-box">
             <div style="font-size:12px;color:#6B7280;">Код приглашения вашей текущей семьи:</div>
             <div class="invite-code">${state.inviteCode || '—'}</div>
@@ -336,9 +441,8 @@ function renderModal() {
             </div>
           </div>
 
-
-          <div class="field" style="margin-top:14px;">
-            <span class="label">Режим управления одной рукой (на этом телефоне)</span>
+          <div class="field" style="margin-top:10px;">
+            <span class="label">Режим управления одной рукой</span>
             <div class="seg-control">
               <button class="seg-btn ${state.handedness === 'left' ? 'active' : ''}" onclick="setHand('left')">Левша (слева)</button>
               <button class="seg-btn ${state.handedness === 'right' ? 'active' : ''}" onclick="setHand('right')">Правша (справа)</button>
@@ -389,6 +493,8 @@ function renderModal() {
 
   if (state.modal.type === 'product') {
     const it = state.modal.itemId ? state.items.find(i => i.id === state.modal.itemId) : null;
+    const remVal = it && it.remindDays !== undefined ? it.remindDays : 1;
+
     return `
       <div class="modal-backdrop" onclick="closeModal(event)">
         <div class="modal-sheet" onclick="event.stopPropagation()">
@@ -421,7 +527,7 @@ function renderModal() {
             </div>
           </div>
 
-          <div style="background:#FAF9F6;padding:14px;border-radius:16px;margin-bottom:16px;border:1px solid #E6E4DF">
+          <div style="background:#FAF9F6;padding:14px;border-radius:16px;margin-bottom:14px;border:1px solid #E6E4DF">
             <div class="seg-control">
               <button class="seg-btn ${state.expiryMode === 'direct' ? 'active' : ''}" onclick="setExpMode('direct')">Дата окончания</button>
               <button class="seg-btn ${state.expiryMode === 'calc' ? 'active' : ''}" onclick="setExpMode('calc')">Производство + срок</button>
@@ -443,6 +549,11 @@ function renderModal() {
                 </div>
               </div>
             `}
+          </div>
+
+          <div class="field">
+            <span class="label">Уведомить за сколько дней до окончания (оранжевый индикатор):</span>
+            <input id="p-remind" class="input" type="number" min="0" max="60" value="${remVal}" />
           </div>
 
           <div style="display:flex;gap:8px">
@@ -563,6 +674,40 @@ window.logoutUser = async () => {
   await sb.auth.signOut();
 };
 
+// НАСТРОЙКИ PUSH-УВЕДОМЛЕНИЙ
+window.togglePushNotifications = async () => {
+  if (!('Notification' in window)) {
+    alert('Ваш браузер не поддерживает Push-уведомления. На iPhone сначала добавьте сайт на экран «Домой».');
+    return;
+  }
+  if (!state.pushEnabled) {
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      state.pushEnabled = true;
+      saveLocalPrefs();
+      checkAndSendScheduledPush(false);
+    } else {
+      alert('Разрешение на уведомления отклонено в настройках браузера.');
+    }
+  } else {
+    state.pushEnabled = false;
+    saveLocalPrefs();
+  }
+  render(true);
+};
+
+window.updateNotifWindow = (which, val) => {
+  if (which === 'start') state.notifStart = val;
+  if (which === 'end') state.notifEnd = val;
+  state.lastPushDate = ''; // сбрасываем, чтобы новое окно проверилось
+  saveLocalPrefs();
+  checkAndSendScheduledPush(false);
+};
+
+window.testPushNow = () => {
+  checkAndSendScheduledPush(true);
+};
+
 // НАВИГАЦИЯ И ДЕЙСТВИЯ В ОБЛАКЕ
 window.switchTab = (t) => { state.tab = t; saveLocalPrefs(); render(); };
 
@@ -659,6 +804,7 @@ window.saveProductForm = async (id) => {
   const storageId = document.getElementById('p-storage').value;
   const qty = document.getElementById('p-qty').value.trim() || '1';
   const unit = document.getElementById('p-unit').value;
+  const remindDays = Math.max(0, Number(document.getElementById('p-remind').value ?? 1));
 
   let expiryDate = '';
   if (state.expiryMode === 'direct') {
@@ -673,18 +819,18 @@ window.saveProductForm = async (id) => {
 
   if (id) {
     const it = state.items.find(x => x.id === id);
-    if (it) Object.assign(it, { name, storageId, qty, unit, expiryDate });
+    if (it) Object.assign(it, { name, storageId, qty, unit, expiryDate, remindDays });
     render();
     await sb.from('items').update({
-      name, storage_id: storageId, qty, unit, expiry_date: expiryDate
+      name, storage_id: storageId, qty, unit, expiry_date: expiryDate, remind_days: remindDays
     }).eq('id', id);
   } else {
     const newId = 'p-' + Date.now();
-    state.items.unshift({ id: newId, name, storageId, qty, unit, expiryDate });
+    state.items.unshift({ id: newId, name, storageId, qty, unit, expiryDate, remindDays });
     render();
     await sb.from('items').insert({
       id: newId, family_id: state.familyId, storage_id: storageId,
-      name, qty, unit, expiry_date: expiryDate
+      name, qty, unit, expiry_date: expiryDate, remind_days: remindDays
     });
   }
 };
