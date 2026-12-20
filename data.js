@@ -1,4 +1,8 @@
-const STORAGE_KEY = 'zhyr_app_state_v2';
+const SUPABASE_URL = 'https://' + 'hhtrxkiueqdeensdkryl.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_IMO-AHAvJ1inQ05YVpdFsQ_kAKnWaw5';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const PREFS_KEY = 'zhyr_local_prefs_v1';
 
 const SVG = {
   bell: `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/><circle cx="17.5" cy="6.5" r="3.5" fill="#F4F2ED"/><circle cx="17.5" cy="6.5" r="2.2" fill="#1C1B1A"/></svg>`,
@@ -16,7 +20,8 @@ const SVG = {
   pantry: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14l-1.5 10h-11z"/><path d="M8 10V5h3v5M14 10V6l3 1v3"/></svg>`,
   sweets: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M7.5 9.5L4 6l1 4-3 1 4 3.5M16.5 14.5L20 18l-1-4 3-1-4-3.5"/></svg>`,
   bar: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h6l-1 6a2 2 0 0 1-4 0L5 4z"/><line x1="8" y1="12" x2="8" y2="20"/><line x1="5" y1="20" x2="11" y2="20"/><path d="M14 7h5v4a2.5 2.5 0 0 1-5 0V7z"/><line x1="16.5" y1="13.5" x2="16.5" y2="20"/><line x1="14" y1="20" x2="19" y2="20"/></svg>`,
-  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  google: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`
 };
 
 const DOW_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -29,9 +34,7 @@ function toISODate(dateObj) {
   return `${y}-${m}-${d}`;
 }
 
-function getTodayISO() {
-  return toISODate(new Date());
-}
+function getTodayISO() { return toISODate(new Date()); }
 
 function addDaysToDate(baseISO, days) {
   const d = new Date(baseISO + 'T00:00:00');
@@ -39,19 +42,13 @@ function addDaysToDate(baseISO, days) {
   return toISODate(d);
 }
 
-// Генерация ленты дней вокруг выбранной даты
 function buildDaysList(centerISO) {
   const todayISO = getTodayISO();
   const list = [];
   for (let offset = -14; offset <= 45; offset++) {
     const iso = addDaysToDate(centerISO, offset);
     const d = new Date(iso + 'T00:00:00');
-    list.push({
-      id: iso,
-      dow: DOW_NAMES[d.getDay()],
-      date: String(d.getDate()),
-      isToday: iso === todayISO
-    });
+    list.push({ id: iso, dow: DOW_NAMES[d.getDay()], date: String(d.getDate()), isToday: iso === todayISO });
   }
   return list;
 }
@@ -66,64 +63,34 @@ function formatFullDateTitle(iso) {
   return base;
 }
 
-function getDefaultData() {
-  const today = getTodayISO();
-  return {
-    tab: 'calendar',
-    handedness: 'right',
-    selectedDay: today,
-    selectedStorage: 'fridge',
-    meals: {
-      [today]: [
-        { id: 'm1', title: 'Завтрак', time: '07:11', items: ['Гранола очень люблю Женечку'] },
-        { id: 'm2', title: 'Обед', time: '13:08', items: ['Пиво) с креветками', 'Виски, Аперолька'] },
-        { id: 'm3', title: 'Ужин', time: '18:41', items: [] },
-        { id: 'm4', title: '', time: '', items: [], custom: true },
-      ]
-    },
-    storages: [
-      { id: 'bar', name: 'Бар', icon: 'bar' },
-      { id: 'sweets', name: 'Шкаф сладости', icon: 'sweets' },
-      { id: 'pantry', name: 'Шкаф крупы', icon: 'pantry' },
-      { id: 'freezer', name: 'Морозильник', icon: 'freezer' },
-      { id: 'fridge', name: 'Холодильник', icon: 'fridge' },
-    ],
-    items: [
-      { id: 'p1', storageId: 'fridge', name: 'Помидор', qty: '2', unit: 'шт', expiryDate: addDaysToDate(today, 1), selected: false },
-      { id: 'p2', storageId: 'fridge', name: 'Банан', qty: '500', unit: 'кг', expiryDate: addDaysToDate(today, -1), selected: false },
-      { id: 'p3', storageId: 'fridge', name: 'Молоко', qty: '500', unit: 'мл', expiryDate: addDaysToDate(today, 6), selected: false },
-      { id: 'p4', storageId: 'freezer', name: 'Креветки королевские', qty: '1', unit: 'кг', expiryDate: addDaysToDate(today, 90), selected: false },
-      { id: 'p5', storageId: 'bar', name: 'Апероль', qty: '700', unit: 'мл', expiryDate: addDaysToDate(today, 365), selected: false },
-      { id: 'p6', storageId: 'sweets', name: 'Гранола медовая', qty: '350', unit: 'г', expiryDate: addDaysToDate(today, 60), selected: false },
-    ]
-  };
-}
-
-function loadSavedState() {
-  const defaults = getDefaultData();
+// Индивидуальные настройки устройства (рука, вкладка)
+function loadLocalPrefs() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw);
-    return {
-      tab: parsed.tab || defaults.tab,
-      handedness: parsed.handedness || defaults.handedness,
-      selectedDay: parsed.selectedDay || getTodayISO(),
-      selectedStorage: parsed.selectedStorage || defaults.selectedStorage,
-      meals: parsed.meals || defaults.meals,
-      storages: Array.isArray(parsed.storages) && parsed.storages.length ? parsed.storages : defaults.storages,
-      items: Array.isArray(parsed.items) ? parsed.items : defaults.items,
-    };
-  } catch (e) {
-    return defaults;
-  }
+    return JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
+  } catch (e) { return {}; }
 }
 
-const saved = loadSavedState();
+const prefs = loadLocalPrefs();
 
 const state = {
-  ...saved,
-  days: buildDaysList(saved.selectedDay),
+  authLoading: true,
+  user: null,
+  familyId: null,
+  inviteCode: '',
+  authError: '',
+  authMode: 'login', // 'login' | 'signup'
+
+  tab: prefs.tab || 'calendar',
+  handedness: prefs.handedness || 'right',
+  selectedDay: getTodayISO(),
+  selectedStorage: prefs.selectedStorage || 'fridge',
+  days: buildDaysList(getTodayISO()),
+
+  storages: [],
+  items: [],
+  meals: {},
+  selectedIds: new Set(),
+
   search: '',
   notifExpanded: false,
   modal: null,
@@ -131,18 +98,156 @@ const state = {
   newStorageIcon: 'fridge'
 };
 
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      tab: state.tab,
-      handedness: state.handedness,
-      selectedDay: state.selectedDay,
-      selectedStorage: state.selectedStorage,
-      meals: state.meals,
-      storages: state.storages,
-      items: state.items
-    }));
-  } catch (e) {
-    console.warn('Ошибка сохранения:', e);
+function saveLocalPrefs() {
+  localStorage.setItem(PREFS_KEY, JSON.stringify({
+    tab: state.tab,
+    handedness: state.handedness,
+    selectedStorage: state.selectedStorage
+  }));
+}
+
+// Облачная синхронизация
+let realtimeChannel = null;
+
+async function initAuthAndData() {
+  const { data: { session } } = await sb.auth.getSession();
+  state.user = session?.user || null;
+
+  if (state.user) {
+    await loadUserFamily();
   }
+  state.authLoading = false;
+  if (typeof render === 'function') render();
+
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    const newUser = session?.user || null;
+    if (newUser && newUser.id !== state.user?.id) {
+      state.user = newUser;
+      state.authLoading = true;
+      if (typeof render === 'function') render();
+      await loadUserFamily();
+      state.authLoading = false;
+      if (typeof render === 'function') render();
+    } else if (!newUser) {
+      state.user = null;
+      state.familyId = null;
+      if (realtimeChannel) sb.removeChannel(realtimeChannel);
+      if (typeof render === 'function') render();
+    }
+  });
+}
+
+async function loadUserFamily() {
+  const { data: member } = await sb
+    .from('family_members')
+    .select('family_id, families(invite_code)')
+    .eq('user_id', state.user.id)
+    .maybeSingle();
+
+  if (member) {
+    state.familyId = member.family_id;
+    state.inviteCode = member.families?.invite_code || '';
+    await fetchFamilyData();
+    subscribeRealtime();
+  } else {
+    state.familyId = null;
+  }
+}
+
+async function fetchFamilyData() {
+  if (!state.familyId) return;
+
+  const [stRes, itRes, mlRes] = await Promise.all([
+    sb.from('storages').select('*').eq('family_id', state.familyId).order('sort_order', { ascending: true }),
+    sb.from('items').select('*').eq('family_id', state.familyId),
+    sb.from('day_meals').select('*').eq('family_id', state.familyId)
+  ]);
+
+  state.storages = stRes.data || [];
+  if (state.storages.length && !state.storages.some(s => s.id === state.selectedStorage)) {
+    state.selectedStorage = state.storages[state.storages.length - 1].id;
+  }
+
+  state.items = (itRes.data || []).map(row => ({
+    id: row.id,
+    storageId: row.storage_id,
+    name: row.name,
+    qty: row.qty,
+    unit: row.unit,
+    expiryDate: row.expiry_date || ''
+  }));
+
+  const mealsMap = {};
+  (mlRes.data || []).forEach(row => {
+    mealsMap[row.day_iso] = row.meals_json || [];
+  });
+  state.meals = mealsMap;
+}
+
+function subscribeRealtime() {
+  if (realtimeChannel) sb.removeChannel(realtimeChannel);
+  realtimeChannel = sb
+    .channel('family-sync-' + state.familyId)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: `family_id=eq.${state.familyId}` }, async () => {
+      await fetchFamilyData();
+      if (typeof render === 'function') render(true);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'storages', filter: `family_id=eq.${state.familyId}` }, async () => {
+      await fetchFamilyData();
+      if (typeof render === 'function') render(true);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'day_meals', filter: `family_id=eq.${state.familyId}` }, async () => {
+      await fetchFamilyData();
+      if (typeof render === 'function') render(true);
+    })
+    .subscribe();
+}
+
+// Создание новой семейной группы с базовыми ячейками
+async function createNewFamilyGroup() {
+  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+  const { data: fam, error } = await sb.from('families').insert({ invite_code: code }).select().single();
+  if (error) throw error;
+
+  await sb.from('family_members').insert({
+    user_id: state.user.id,
+    family_id: fam.id,
+    email: state.user.email
+  });
+
+  const prefix = fam.id.slice(0, 8);
+  const defaultStorages = [
+    { id: `${prefix}-bar`, family_id: fam.id, name: 'Бар', icon: 'bar', sort_order: 1 },
+    { id: `${prefix}-sweets`, family_id: fam.id, name: 'Шкаф сладости', icon: 'sweets', sort_order: 2 },
+    { id: `${prefix}-pantry`, family_id: fam.id, name: 'Шкаф крупы', icon: 'pantry', sort_order: 3 },
+    { id: `${prefix}-freezer`, family_id: fam.id, name: 'Морозильник', icon: 'freezer', sort_order: 4 },
+    { id: `${prefix}-fridge`, family_id: fam.id, name: 'Холодильник', icon: 'fridge', sort_order: 5 },
+  ];
+  await sb.from('storages').insert(defaultStorages);
+
+  const today = getTodayISO();
+  await sb.from('items').insert([
+    { id: `${prefix}-p1`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Помидор', qty: '2', unit: 'шт', expiry_date: addDaysToDate(today, 1) },
+    { id: `${prefix}-p2`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Молоко', qty: '500', unit: 'мл', expiry_date: addDaysToDate(today, 5) },
+  ]);
+
+  await loadUserFamily();
+}
+
+// Присоединение к существующей семье по коду
+async function joinFamilyByCode(rawCode) {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) throw new Error('Введите код приглашения');
+
+  const { data: fam, error } = await sb.from('families').select('id').eq('invite_code', code).maybeSingle();
+  if (error || !fam) throw new Error('Семья с таким кодом не найдена');
+
+  const { error: joinErr } = await sb.from('family_members').insert({
+    user_id: state.user.id,
+    family_id: fam.id,
+    email: state.user.email
+  });
+  if (joinErr) throw joinErr;
+
+  await loadUserFamily();
 }
