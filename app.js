@@ -47,6 +47,7 @@ function scrollActiveDayIntoView() {
 function render(keepRailScroll = false) {
   const prevScroll = document.getElementById('days-rail')?.scrollTop || 0;
   const root = document.getElementById('app');
+   root.className = 'phone ' + (state.theme === 'lilac' ? 'theme-lilac' : '');
 
   if (state.authLoading) {
     root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#6B7280;font-size:15px;">Загрузка данных...</div>`;
@@ -328,6 +329,15 @@ function renderModal() {
           </div>
 
           <div class="field" style="margin-top:14px;">
+            <span class="label">Цветовая схема</span>
+            <div class="seg-control">
+              <button class="seg-btn ${state.theme !== 'lilac' ? 'active' : ''}" onclick="setTheme('beige')">Бежево-белая</button>
+              <button class="seg-btn ${state.theme === 'lilac' ? 'active' : ''}" onclick="setTheme('lilac')">Лилово-мятная</button>
+            </div>
+          </div>
+
+
+          <div class="field" style="margin-top:14px;">
             <span class="label">Режим управления одной рукой (на этом телефоне)</span>
             <div class="seg-control">
               <button class="seg-btn ${state.handedness === 'left' ? 'active' : ''}" onclick="setHand('left')">Левша (слева)</button>
@@ -578,6 +588,7 @@ window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; sa
 window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(true); };
 window.openSettings = () => { state.authError = ''; state.familyNotice = ''; state.modal = { type: 'settings' }; render(true); };
 window.setHand = (h) => { state.handedness = h; saveLocalPrefs(); render(true); };
+window.setTheme = (th) => { state.theme = th; saveLocalPrefs(); render(true); };
 window.closeModal = () => { state.modal = null; render(true); };
 window.openMealModal = (mealId) => { state.modal = { type: 'meal', mealId }; render(true); };
 window.openProductModal = (itemId) => { state.expiryMode = 'direct'; state.modal = { type: 'product', itemId }; render(true); };
