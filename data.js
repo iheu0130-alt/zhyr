@@ -81,7 +81,8 @@ const state = {
   authMode: 'login',
 
   tab: prefs.tab || 'calendar',
-  handedness: prefs.handedness || 'right',
+  handedness: prefs.handedness || 'right',  
+  theme: prefs.theme || 'beige',
   selectedDay: getTodayISO(),
   selectedStorage: prefs.selectedStorage || 'fridge',
   days: buildDaysList(getTodayISO()),
@@ -102,6 +103,7 @@ function saveLocalPrefs() {
   localStorage.setItem(PREFS_KEY, JSON.stringify({
     tab: state.tab,
     handedness: state.handedness,
+    theme: state.theme,
     selectedStorage: state.selectedStorage
   }));
 }
