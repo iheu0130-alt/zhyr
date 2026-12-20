@@ -19,7 +19,6 @@ function getDaysPlural(n) {
   return 'дней';
 }
 
-// Расчёт статуса продукта с учётом его индивидуального порога remindDays (1 день по умолчанию)
 function getExpiryInfo(item) {
   const dateStr = item.expiryDate;
   const threshold = item.remindDays !== undefined && item.remindDays !== null ? Number(item.remindDays) : 1;
@@ -29,20 +28,13 @@ function getExpiryInfo(item) {
   const e = new Date(dateStr + 'T00:00:00');
   const diff = Math.round((e - t) / 86400000);
 
-  if (diff < 0) {
-    return { text: 'Уже хана. Выбросьте', status: 'expired', diff };
-  }
-  if (diff === 0) {
-    return { text: 'Хана сегодня!', status: 'warning', diff };
-  }
-  if (diff <= threshold) {
-    return { text: `Хана через ${diff} ${getDaysPlural(diff)}`, status: 'warning', diff };
-  }
+  if (diff < 0) return { text: 'Уже хана. Выбросьте', status: 'expired', diff };
+  if (diff === 0) return { text: 'Хана сегодня!', status: 'warning', diff };
+  if (diff <= threshold) return { text: `Хана через ${diff} ${getDaysPlural(diff)}`, status: 'warning', diff };
   const [y, m, d] = dateStr.split('-');
   return { text: `Хана ${d}.${m}.${y}`, status: 'ok', diff };
 }
 
-// Формирование списка уведомлений: красные (просрочено) первыми, оранжевые (заканчиваются) вторыми
 function getNotifications() {
   const redList = [];
   const orangeList = [];
@@ -50,26 +42,13 @@ function getNotifications() {
   state.items.forEach(it => {
     const info = getExpiryInfo(it);
     if (info.status === 'expired') {
-      redList.push({
-        priority: 1,
-        diff: info.diff,
-        text: `${it.name} — срок годности истёк`,
-        cls: 'dot-red'
-      });
+      redList.push({ priority: 1, diff: info.diff, text: `${it.name} — срок годности истёк`, cls: 'dot-red' });
     } else if (info.status === 'warning') {
-      const whenText = info.diff === 0
-        ? 'заканчивается сегодня'
-        : `заканчивается через ${info.diff} ${getDaysPlural(info.diff)}`;
-      orangeList.push({
-        priority: 2,
-        diff: info.diff,
-        text: `${it.name} — ${whenText}`,
-        cls: 'dot-amber'
-      });
+      const whenText = info.diff === 0 ? 'заканчивается сегодня' : `заканчивается через ${info.diff} ${getDaysPlural(info.diff)}`;
+      orangeList.push({ priority: 2, diff: info.diff, text: `${it.name} — ${whenText}`, cls: 'dot-amber' });
     }
   });
 
-  // Сортируем по степени срочности внутри каждой группы
   redList.sort((a, b) => a.diff - b.diff);
   orangeList.sort((a, b) => a.diff - b.diff);
 
@@ -80,7 +59,6 @@ function getNotifications() {
   return combined;
 }
 
-// Проверка окна времени (по умолчанию 15:00 - 17:00) и отправка системного Push
 function checkAndSendScheduledPush(forceTest = false) {
   if (!('Notification' in window)) return;
   if (!forceTest && (!state.pushEnabled || Notification.permission !== 'granted')) return;
@@ -93,26 +71,19 @@ function checkAndSendScheduledPush(forceTest = false) {
 
   if (!forceTest) {
     const todayISO = getTodayISO();
-    if (state.lastPushDate === todayISO) return; // Уже отправляли сегодня
-
+    if (state.lastPushDate === todayISO) return;
     const now = new Date();
     const curMins = now.getHours() * 60 + now.getMinutes();
-
     const [sh, sm] = (state.notifStart || '15:00').split(':').map(Number);
     const [eh, em] = (state.notifEnd || '17:00').split(':').map(Number);
-    const startMins = sh * 60 + sm;
-    const endMins = eh * 60 + em;
-
-    if (curMins < startMins || curMins > endMins) return;
+    if (curMins < sh * 60 + sm || curMins > eh * 60 + em) return;
 
     state.lastPushDate = todayISO;
     saveLocalPrefs();
   }
 
   const bodyText = notifs.slice(0, 4).map(n => '• ' + n.text).join('\n');
-  new Notification('Схроны: проверьте сроки годности', {
-    body: bodyText
-  });
+  new Notification('Схроны: проверьте сроки годности', { body: bodyText });
 }
 
 function scrollActiveDayIntoView() {
@@ -133,7 +104,6 @@ function render(keepRailScroll = false) {
     return;
   }
 
-  // ЭКРАН АВТОРИЗАЦИИ
   if (!state.user) {
     const isLogin = state.authMode === 'login';
     root.innerHTML = `
@@ -141,40 +111,22 @@ function render(keepRailScroll = false) {
         <div class="auth-card">
           <div class="auth-title">Схроны и Календарь</div>
           <div class="auth-sub">Войдите через Google, чтобы хранить продукты и синхронизировать меню с партнёром</div>
-
           ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
-
-          <button class="google-btn" onclick="loginWithGoogle()">
-            ${SVG.google}
-            <span>Продолжить с Google</span>
-          </button>
-
+          <button class="google-btn" onclick="loginWithGoogle()">${SVG.google}<span>Продолжить с Google</span></button>
           <div class="divider-text">или по почте</div>
-
-          <div class="field">
-            <input id="auth-email" class="input" type="email" placeholder="Ваш Email" />
-          </div>
-          <div class="field">
-            <input id="auth-pass" class="input" type="password" placeholder="Пароль (от 6 символов)" />
-          </div>
-
-          <button class="primary-btn" onclick="submitEmailAuth()" style="margin-bottom:10px">
-            ${isLogin ? 'Войти' : 'Зарегистрироваться'}
-          </button>
-          <button class="secondary-btn" onclick="toggleAuthMode()">
-            ${isLogin ? 'Создать аккаунт по почте' : 'Уже есть аккаунт? Войти'}
-          </button>
+          <div class="field"><input id="auth-email" class="input" type="email" placeholder="Ваш Email" /></div>
+          <div class="field"><input id="auth-pass" class="input" type="password" placeholder="Пароль (от 6 символов)" /></div>
+          <button class="primary-btn" onclick="submitEmailAuth()" style="margin-bottom:10px">${isLogin ? 'Войти' : 'Зарегистрироваться'}</button>
+          <button class="secondary-btn" onclick="toggleAuthMode()">${isLogin ? 'Создать аккаунт по почте' : 'Уже есть аккаунт? Войти'}</button>
         </div>
       </div>
     `;
     return;
   }
 
-  // ОСНОВНОЕ ПРИЛОЖЕНИЕ
   const isLeft = state.handedness === 'left';
   const todayISO = getTodayISO();
   const notifs = getNotifications();
-  // В свёрнутом виде 1 строка, в развёрнутом — до 3 строк
   const visibleNotifs = state.notifExpanded ? notifs : notifs.slice(0, 1);
 
   let workspaceHTML = '';
@@ -241,7 +193,6 @@ function render(keepRailScroll = false) {
           </div>
         </div>
       `;
-
     } else {
       const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0] || { name: 'Схрон' };
       const filtered = state.items.filter(it => {
@@ -265,9 +216,7 @@ function render(keepRailScroll = false) {
               <div class="prod-card ${exp.status === 'warning' ? 'urgent' : ''}">
                 <div class="prod-top">
                   <div class="prod-left">
-                    <button class="checkbox ${isChecked ? 'checked' : ''}" onclick="toggleSelect('${it.id}')">
-                      ${isChecked ? SVG.check : ''}
-                    </button>
+                    <button class="checkbox ${isChecked ? 'checked' : ''}" onclick="toggleSelect('${it.id}')">${isChecked ? SVG.check : ''}</button>
                     <div class="prod-name">${it.name}</div>
                   </div>
                   <div class="prod-qty">${it.qty} ${it.unit}</div>
@@ -393,7 +342,6 @@ function renderModal() {
           ${state.familyNotice ? `<div class="auth-error" style="background:#ECFDF5;color:#059669;">${state.familyNotice}</div>` : ''}
           ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
 
-          <!-- Настройка Push-уведомлений -->
           <div style="background:#FAF9F6;padding:14px;border-radius:16px;margin-bottom:14px;border:1px solid #E6E4DF;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <span style="font-size:13.5px;font-weight:700;">Push-уведомления о сроках</span>
@@ -594,18 +542,11 @@ function renderModal() {
   return '';
 }
 
-// АВТОРИЗАЦИЯ И СЕМЬЯ
 window.loginWithGoogle = async () => {
   state.authError = '';
   const redirectUrl = window.location.origin + window.location.pathname;
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: redirectUrl }
-  });
-  if (error) {
-    state.authError = error.message;
-    render();
-  }
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectUrl } });
+  if (error) { state.authError = error.message; render(); }
 };
 
 window.toggleAuthMode = () => {
@@ -674,7 +615,6 @@ window.logoutUser = async () => {
   await sb.auth.signOut();
 };
 
-// НАСТРОЙКИ PUSH-УВЕДОМЛЕНИЙ
 window.togglePushNotifications = async () => {
   if (!('Notification' in window)) {
     alert('Ваш браузер не поддерживает Push-уведомления. На iPhone сначала добавьте сайт на экран «Домой».');
@@ -699,16 +639,13 @@ window.togglePushNotifications = async () => {
 window.updateNotifWindow = (which, val) => {
   if (which === 'start') state.notifStart = val;
   if (which === 'end') state.notifEnd = val;
-  state.lastPushDate = ''; // сбрасываем, чтобы новое окно проверилось
+  state.lastPushDate = '';
   saveLocalPrefs();
   checkAndSendScheduledPush(false);
 };
 
-window.testPushNow = () => {
-  checkAndSendScheduledPush(true);
-};
+window.testPushNow = () => { checkAndSendScheduledPush(true); };
 
-// НАВИГАЦИЯ И ДЕЙСТВИЯ В ОБЛАКЕ
 window.switchTab = (t) => { state.tab = t; saveLocalPrefs(); render(); };
 
 window.selectDay = (iso) => {
@@ -752,12 +689,10 @@ async function syncDayMealsToCloud(dayIso, mealsArr) {
   state.meals[dayIso] = mealsArr;
   render(true);
   const rowId = `${state.familyId}_${dayIso}`;
-  await sb.from('day_meals').upsert({
-    id: rowId,
-    family_id: state.familyId,
-    day_iso: dayIso,
-    meals_json: mealsArr
+  const { error } = await sb.from('day_meals').upsert({
+    id: rowId, family_id: state.familyId, day_iso: dayIso, meals_json: mealsArr
   });
+  if (error) alert('Ошибка сохранения расписания: ' + error.message);
 }
 
 window.saveMealForm = async (mealId) => {
@@ -795,7 +730,8 @@ window.deleteSelected = async () => {
   state.items = state.items.filter(x => !state.selectedIds.has(x.id));
   state.selectedIds.clear();
   render();
-  await sb.from('items').delete().in('id', ids);
+  const { error } = await sb.from('items').delete().in('id', ids);
+  if (error) alert('Ошибка удаления: ' + error.message);
 };
 
 window.saveProductForm = async (id) => {
@@ -821,17 +757,19 @@ window.saveProductForm = async (id) => {
     const it = state.items.find(x => x.id === id);
     if (it) Object.assign(it, { name, storageId, qty, unit, expiryDate, remindDays });
     render();
-    await sb.from('items').update({
+    const { error } = await sb.from('items').update({
       name, storage_id: storageId, qty, unit, expiry_date: expiryDate, remind_days: remindDays
     }).eq('id', id);
+    if (error) alert('Ошибка обновления продукта: ' + error.message);
   } else {
     const newId = 'p-' + Date.now();
     state.items.unshift({ id: newId, name, storageId, qty, unit, expiryDate, remindDays });
     render();
-    await sb.from('items').insert({
+    const { error } = await sb.from('items').insert({
       id: newId, family_id: state.familyId, storage_id: storageId,
       name, qty, unit, expiry_date: expiryDate, remind_days: remindDays
     });
+    if (error) alert('Ошибка добавления продукта: ' + error.message);
   }
 };
 
@@ -839,7 +777,8 @@ window.deleteProduct = async (id) => {
   state.items = state.items.filter(x => x.id !== id);
   state.modal = null;
   render();
-  await sb.from('items').delete().eq('id', id);
+  const { error } = await sb.from('items').delete().eq('id', id);
+  if (error) alert('Ошибка удаления: ' + error.message);
 };
 
 window.createStorage = async () => {
@@ -851,9 +790,10 @@ window.createStorage = async () => {
   state.selectedStorage = id;
   state.modal = null;
   render();
-  await sb.from('storages').insert({
+  const { error } = await sb.from('storages').insert({
     id, family_id: state.familyId, name, icon: state.newStorageIcon, sort_order: 0
   });
+  if (error) alert('Ошибка создания ячейки: ' + error.message);
 };
 
 initAuthAndData();
