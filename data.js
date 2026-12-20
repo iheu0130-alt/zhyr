@@ -63,7 +63,6 @@ function formatFullDateTitle(iso) {
   return base;
 }
 
-// Индивидуальные настройки устройства (рука, вкладка)
 function loadLocalPrefs() {
   try {
     return JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
@@ -78,7 +77,8 @@ const state = {
   familyId: null,
   inviteCode: '',
   authError: '',
-  authMode: 'login', // 'login' | 'signup'
+  familyNotice: '',
+  authMode: 'login',
 
   tab: prefs.tab || 'calendar',
   handedness: prefs.handedness || 'right',
@@ -106,7 +106,6 @@ function saveLocalPrefs() {
   }));
 }
 
-// Облачная синхронизация
 let realtimeChannel = null;
 
 async function initAuthAndData() {
@@ -114,7 +113,7 @@ async function initAuthAndData() {
   state.user = session?.user || null;
 
   if (state.user) {
-    await loadUserFamily();
+    await ensureAndLoadFamily();
   }
   state.authLoading = false;
   if (typeof render === 'function') render();
@@ -125,7 +124,7 @@ async function initAuthAndData() {
       state.user = newUser;
       state.authLoading = true;
       if (typeof render === 'function') render();
-      await loadUserFamily();
+      await ensureAndLoadFamily();
       state.authLoading = false;
       if (typeof render === 'function') render();
     } else if (!newUser) {
@@ -137,7 +136,8 @@ async function initAuthAndData() {
   });
 }
 
-async function loadUserFamily() {
+// Автоматически загружаем семью или создаём её при первом входе через Google
+async function ensureAndLoadFamily() {
   const { data: member } = await sb
     .from('family_members')
     .select('family_id, families(invite_code)')
@@ -150,7 +150,7 @@ async function loadUserFamily() {
     await fetchFamilyData();
     subscribeRealtime();
   } else {
-    state.familyId = null;
+    await createNewFamilyGroup();
   }
 }
 
@@ -203,13 +203,12 @@ function subscribeRealtime() {
     .subscribe();
 }
 
-// Создание новой семейной группы с базовыми ячейками
 async function createNewFamilyGroup() {
   const code = Math.random().toString(36).substring(2, 8).toUpperCase();
   const { data: fam, error } = await sb.from('families').insert({ invite_code: code }).select().single();
   if (error) throw error;
 
-  await sb.from('family_members').insert({
+  await sb.from('family_members').upsert({
     user_id: state.user.id,
     family_id: fam.id,
     email: state.user.email
@@ -231,23 +230,31 @@ async function createNewFamilyGroup() {
     { id: `${prefix}-p2`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Молоко', qty: '500', unit: 'мл', expiry_date: addDaysToDate(today, 5) },
   ]);
 
-  await loadUserFamily();
+  state.familyId = fam.id;
+  state.inviteCode = code;
+  await fetchFamilyData();
+  subscribeRealtime();
 }
 
-// Присоединение к существующей семье по коду
-async function joinFamilyByCode(rawCode) {
+// Переключение текущего аккаунта в семью партнёра по коду (из настроек)
+async function switchFamilyByCode(rawCode) {
   const code = rawCode.trim().toUpperCase();
   if (!code) throw new Error('Введите код приглашения');
+  if (code === state.inviteCode) throw new Error('Вы уже находитесь в этой семье');
 
   const { data: fam, error } = await sb.from('families').select('id').eq('invite_code', code).maybeSingle();
   if (error || !fam) throw new Error('Семья с таким кодом не найдена');
 
-  const { error: joinErr } = await sb.from('family_members').insert({
+  const { error: updErr } = await sb.from('family_members').upsert({
     user_id: state.user.id,
     family_id: fam.id,
     email: state.user.email
   });
-  if (joinErr) throw joinErr;
+  if (updErr) throw updErr;
 
-  await loadUserFamily();
+  state.familyId = fam.id;
+  state.inviteCode = code;
+  state.selectedIds.clear();
+  await fetchFamilyData();
+  subscribeRealtime();
 }
