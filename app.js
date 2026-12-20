@@ -49,71 +49,41 @@ function render(keepRailScroll = false) {
   const root = document.getElementById('app');
 
   if (state.authLoading) {
-    root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#6B7280;font-size:15px;">Синхронизация с облаком...</div>`;
+    root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#6B7280;font-size:15px;">Загрузка данных...</div>`;
     return;
   }
 
-  // ЭКРАН 1: АВТОРИЗАЦИЯ
+  // ЭКРАН АВТОРИЗАЦИИ (По умолчанию сразу через Google)
   if (!state.user) {
     const isLogin = state.authMode === 'login';
     root.innerHTML = `
       <div class="auth-screen">
         <div class="auth-card">
           <div class="auth-title">Схроны и Календарь</div>
-          <div class="auth-sub">Войдите, чтобы вести общий учёт продуктов и меню вместе</div>
+          <div class="auth-sub">Войдите через Google, чтобы хранить продукты и синхронизировать меню с партнёром</div>
 
           ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
 
           <button class="google-btn" onclick="loginWithGoogle()">
             ${SVG.google}
-            <span>Продолжить с Google (Gmail)</span>
+            <span>Продолжить с Google</span>
           </button>
 
-          <div class="divider-text">или по почте и паролю</div>
+          <div class="divider-text">или по почте</div>
 
           <div class="field">
             <input id="auth-email" class="input" type="email" placeholder="Ваш Email" />
           </div>
           <div class="field">
-            <input id="auth-pass" class="input" type="password" placeholder="Пароль (минимум 6 символов)" />
+            <input id="auth-pass" class="input" type="password" placeholder="Пароль (от 6 символов)" />
           </div>
 
           <button class="primary-btn" onclick="submitEmailAuth()" style="margin-bottom:10px">
             ${isLogin ? 'Войти' : 'Зарегистрироваться'}
           </button>
           <button class="secondary-btn" onclick="toggleAuthMode()">
-            ${isLogin ? 'Нет аккаунта? Создать' : 'Уже есть аккаунт? Войти'}
+            ${isLogin ? 'Создать аккаунт по почте' : 'Уже есть аккаунт? Войти'}
           </button>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  // ЭКРАН 2: СОЗДАНИЕ ИЛИ ВХОД В СЕМЕЙНУЮ ГРУППУ
-  if (!state.familyId) {
-    root.innerHTML = `
-      <div class="auth-screen">
-        <div class="auth-card">
-          <div class="auth-title">Общее пространство</div>
-          <div class="auth-sub">Вы вошли как <b>${state.user.email}</b>.<br/>Создайте новую семью или введите код от партнёра.</div>
-
-          ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
-
-          <button class="primary-btn" onclick="handleCreateFamily()">
-            Создать новую семью
-          </button>
-
-          <div class="divider-text">или присоединиться по коду</div>
-
-          <div class="field">
-            <input id="join-code-input" class="input" type="text" placeholder="Код приглашения (например: A7X9K2)" style="text-align:center;text-transform:uppercase;font-weight:700;letter-spacing:2px;" />
-          </div>
-          <button class="secondary-btn" onclick="handleJoinFamily()" style="margin-bottom:16px">
-            Присоединиться к семье
-          </button>
-
-          <button class="add-more-link" style="display:block;margin:0 auto" onclick="logoutUser()">Выйти из аккаунта</button>
         </div>
       </div>
     `;
@@ -336,10 +306,21 @@ function renderModal() {
             <button class="close-btn" onclick="closeModal()">✕</button>
           </div>
 
+          ${state.familyNotice ? `<div class="auth-error" style="background:#ECFDF5;color:#059669;">${state.familyNotice}</div>` : ''}
+          ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
+
           <div class="invite-box">
-            <div style="font-size:12px;color:#6B7280;">Код приглашения для вашей девушки:</div>
+            <div style="font-size:12px;color:#6B7280;">Ваш семейный код приглашения:</div>
             <div class="invite-code">${state.inviteCode}</div>
-            <div style="font-size:11.5px;color:#6B7280;margin-top:4px;">Отправьте ей этот код, чтобы открыть общие схроны и календарь</div>
+            <div style="font-size:11.5px;color:#6B7280;margin-top:4px;">Отправьте этот код партнёру, чтобы вести общие схроны</div>
+          </div>
+
+          <div class="field" style="margin-top:12px;">
+            <span class="label">Или введите код партнёра, чтобы войти в его семью:</span>
+            <div style="display:flex;gap:8px;">
+              <input id="join-code-input" class="input" type="text" placeholder="Код (например: A7X9K2)" style="text-transform:uppercase;font-weight:700;letter-spacing:1.5px;" />
+              <button class="primary-btn" style="width:auto;padding:0 16px;" onclick="handleJoinFamily()">Войти</button>
+            </div>
           </div>
 
           <div class="field" style="margin-top:14px;">
@@ -530,21 +511,7 @@ window.submitEmailAuth = async () => {
     render();
   } else if (res.data?.user && !res.data?.session) {
     state.authLoading = false;
-    state.authError = 'Проверьте почту для подтверждения регистрации (или отключите Confirm email в настройках Supabase)';
-    render();
-  }
-};
-
-window.handleCreateFamily = async () => {
-  try {
-    state.authError = '';
-    state.authLoading = true;
-    render();
-    await createNewFamilyGroup();
-  } catch (e) {
-    state.authError = e.message || 'Ошибка создания семьи';
-  } finally {
-    state.authLoading = false;
+    state.authError = 'Проверьте почту для подтверждения регистрации';
     render();
   }
 };
@@ -553,14 +520,13 @@ window.handleJoinFamily = async () => {
   const code = document.getElementById('join-code-input').value;
   try {
     state.authError = '';
-    state.authLoading = true;
-    render();
-    await joinFamilyByCode(code);
+    state.familyNotice = '';
+    await switchFamilyByCode(code);
+    state.familyNotice = 'Вы успешно подключились к общей семье!';
+    render(true);
   } catch (e) {
     state.authError = e.message || 'Неверный код';
-  } finally {
-    state.authLoading = false;
-    render();
+    render(true);
   }
 };
 
@@ -592,7 +558,7 @@ window.jumpToDate = (iso) => {
 
 window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; saveLocalPrefs(); render(); };
 window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(true); };
-window.openSettings = () => { state.modal = { type: 'settings' }; render(true); };
+window.openSettings = () => { state.authError = ''; state.familyNotice = ''; state.modal = { type: 'settings' }; render(true); };
 window.setHand = (h) => { state.handedness = h; saveLocalPrefs(); render(true); };
 window.closeModal = () => { state.modal = null; render(true); };
 window.openMealModal = (mealId) => { state.modal = { type: 'meal', mealId }; render(true); };
@@ -715,5 +681,4 @@ window.createStorage = async () => {
   });
 };
 
-// Запуск приложения
 initAuthAndData();
