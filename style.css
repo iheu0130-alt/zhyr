@@ -415,3 +415,46 @@ body {
   margin-bottom: 12px;
   text-align: center;
 }
+/* Лилово-мятная тема */
+.phone.theme-lilac {
+  background-color: #EFEBF7; /* мягкий лавандово-лиловый фон */
+  border-color: #DFD7EE;
+}
+
+.phone.theme-lilac .notif-card,
+.phone.theme-lilac .settings-btn,
+.phone.theme-lilac .main-card,
+.phone.theme-lilac .rail-btn.active,
+.phone.theme-lilac .search-box,
+.phone.theme-lilac .bottom-nav,
+.phone.theme-lilac .modal-sheet,
+.phone.theme-lilac .seg-btn.active {
+  background-color: #F6FBF9; /* свежий бело-мятный оттенок карточек */
+}
+
+.phone.theme-lilac .today-pill,
+.phone.theme-lilac .nav-btn.active,
+.phone.theme-lilac .input,
+.phone.theme-lilac .select,
+.phone.theme-lilac .textarea,
+.phone.theme-lilac .seg-control,
+.phone.theme-lilac .secondary-btn,
+.phone.theme-lilac .invite-box,
+.phone.theme-lilac .icon-btn:hover,
+.phone.theme-lilac .icon-opt.active {
+  background-color: #E0F2EC; /* нежный мятный акцент для кнопок и полей */
+}
+
+.phone.theme-lilac .primary-btn,
+.phone.theme-lilac .checkbox.checked {
+  background-color: #5B4B8A; /* глубокий лиловый для главных кнопок */
+}
+
+.phone.theme-lilac .prod-card.urgent {
+  border-color: #34A88F; /* мятно-изумрудная рамка срочных продуктов */
+  background: rgba(52, 168, 143, 0.06);
+}
+
+.phone.theme-lilac .rail-btn.is-today::after {
+  background: #5B4B8A;
+}
