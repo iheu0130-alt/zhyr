@@ -1,6 +1,6 @@
 function getDayMeals(dayId) {
   if (!state.meals[dayId]) {
-    state.meals[dayId] = [
+    return [
       { id: dayId + '-1', title: 'Завтрак', time: '08:00', items: [] },
       { id: dayId + '-2', title: 'Обед', time: '13:00', items: [] },
       { id: dayId + '-3', title: 'Ужин', time: '19:00', items: [] },
@@ -30,7 +30,9 @@ function getNotifications() {
     if (info.status === 'expired') list.push({ text: `${it.name} — хана`, cls: 'dot-red' });
     else if (info.status === 'warning') list.push({ text: `${it.name} — скоро хана`, cls: 'dot-amber' });
   });
-  list.push({ text: 'Купите виски', cls: 'dot-blue' });
+  if (list.length === 0) {
+    list.push({ text: 'Всё свежее, просрочки нет', cls: 'dot-blue' });
+  }
   return list;
 }
 
@@ -45,6 +47,80 @@ function scrollActiveDayIntoView() {
 function render(keepRailScroll = false) {
   const prevScroll = document.getElementById('days-rail')?.scrollTop || 0;
   const root = document.getElementById('app');
+
+  if (state.authLoading) {
+    root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#6B7280;font-size:15px;">Синхронизация с облаком...</div>`;
+    return;
+  }
+
+  // ЭКРАН 1: АВТОРИЗАЦИЯ
+  if (!state.user) {
+    const isLogin = state.authMode === 'login';
+    root.innerHTML = `
+      <div class="auth-screen">
+        <div class="auth-card">
+          <div class="auth-title">Схроны и Календарь</div>
+          <div class="auth-sub">Войдите, чтобы вести общий учёт продуктов и меню вместе</div>
+
+          ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
+
+          <button class="google-btn" onclick="loginWithGoogle()">
+            ${SVG.google}
+            <span>Продолжить с Google (Gmail)</span>
+          </button>
+
+          <div class="divider-text">или по почте и паролю</div>
+
+          <div class="field">
+            <input id="auth-email" class="input" type="email" placeholder="Ваш Email" />
+          </div>
+          <div class="field">
+            <input id="auth-pass" class="input" type="password" placeholder="Пароль (минимум 6 символов)" />
+          </div>
+
+          <button class="primary-btn" onclick="submitEmailAuth()" style="margin-bottom:10px">
+            ${isLogin ? 'Войти' : 'Зарегистрироваться'}
+          </button>
+          <button class="secondary-btn" onclick="toggleAuthMode()">
+            ${isLogin ? 'Нет аккаунта? Создать' : 'Уже есть аккаунт? Войти'}
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // ЭКРАН 2: СОЗДАНИЕ ИЛИ ВХОД В СЕМЕЙНУЮ ГРУППУ
+  if (!state.familyId) {
+    root.innerHTML = `
+      <div class="auth-screen">
+        <div class="auth-card">
+          <div class="auth-title">Общее пространство</div>
+          <div class="auth-sub">Вы вошли как <b>${state.user.email}</b>.<br/>Создайте новую семью или введите код от партнёра.</div>
+
+          ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
+
+          <button class="primary-btn" onclick="handleCreateFamily()">
+            Создать новую семью
+          </button>
+
+          <div class="divider-text">или присоединиться по коду</div>
+
+          <div class="field">
+            <input id="join-code-input" class="input" type="text" placeholder="Код приглашения (например: A7X9K2)" style="text-align:center;text-transform:uppercase;font-weight:700;letter-spacing:2px;" />
+          </div>
+          <button class="secondary-btn" onclick="handleJoinFamily()" style="margin-bottom:16px">
+            Присоединиться к семье
+          </button>
+
+          <button class="add-more-link" style="display:block;margin:0 auto" onclick="logoutUser()">Выйти из аккаунта</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // ОСНОВНОЕ ПРИЛОЖЕНИЕ
   const isLeft = state.handedness === 'left';
   const todayISO = getTodayISO();
   const notifs = getNotifications();
@@ -116,13 +192,13 @@ function render(keepRailScroll = false) {
       `;
 
     } else {
-      const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0];
+      const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0] || { name: 'Схрон' };
       const filtered = state.items.filter(it => {
         const matchSt = state.search.trim() ? true : it.storageId === state.selectedStorage;
         const matchQ = it.name.toLowerCase().includes(state.search.toLowerCase());
         return matchSt && matchQ;
       });
-      const selCount = state.items.filter(i => i.selected).length;
+      const selCount = state.selectedIds.size;
 
       cardContent = `
         <div class="storage-header">
@@ -133,12 +209,13 @@ function render(keepRailScroll = false) {
           ${filtered.length === 0 ? `<div style="text-align:center;color:#9CA3AF;font-size:14px;padding:40px 0">В этой ячейке пока пусто</div>` : ''}
           ${filtered.map(it => {
             const exp = getExpiryInfo(it.expiryDate);
+            const isChecked = state.selectedIds.has(it.id);
             return `
               <div class="prod-card ${exp.status === 'warning' ? 'urgent' : ''}">
                 <div class="prod-top">
                   <div class="prod-left">
-                    <button class="checkbox ${it.selected ? 'checked' : ''}" onclick="toggleSelect('${it.id}')">
-                      ${it.selected ? SVG.check : ''}
+                    <button class="checkbox ${isChecked ? 'checked' : ''}" onclick="toggleSelect('${it.id}')">
+                      ${isChecked ? SVG.check : ''}
                     </button>
                     <div class="prod-name">${it.name}</div>
                   </div>
@@ -192,7 +269,7 @@ function render(keepRailScroll = false) {
               Раздел «${state.tab === 'recipes' ? 'Рецепты' : 'Покупки'}»
             </div>
             <div style="font-size:13.5px;color:#6B7280;max-width:240px">
-              Спроектируем следующим этапом. Сейчас полностью работают «Календарь» и «Схроны».
+              Спроектируем следующим этапом. Сейчас «Календарь» и «Схроны» уже синхронизируются в облаке!
             </div>
           </div>
         </div>
@@ -251,28 +328,35 @@ function renderModal() {
   if (!state.modal) return '';
 
   if (state.modal.type === 'settings') {
-    const [y, m, d] = getTodayISO().split('-');
     return `
       <div class="modal-backdrop" onclick="closeModal(event)">
         <div class="modal-sheet" onclick="event.stopPropagation()">
           <div class="modal-head">
-            <div class="modal-title">Настройки интерфейса</div>
+            <div class="modal-title">Настройки и Семья</div>
             <button class="close-btn" onclick="closeModal()">✕</button>
           </div>
-          <div class="field">
-            <span class="label">Режим управления одной рукой</span>
+
+          <div class="invite-box">
+            <div style="font-size:12px;color:#6B7280;">Код приглашения для вашей девушки:</div>
+            <div class="invite-code">${state.inviteCode}</div>
+            <div style="font-size:11.5px;color:#6B7280;margin-top:4px;">Отправьте ей этот код, чтобы открыть общие схроны и календарь</div>
+          </div>
+
+          <div class="field" style="margin-top:14px;">
+            <span class="label">Режим управления одной рукой (на этом телефоне)</span>
             <div class="seg-control">
               <button class="seg-btn ${state.handedness === 'left' ? 'active' : ''}" onclick="setHand('left')">Левша (слева)</button>
               <button class="seg-btn ${state.handedness === 'right' ? 'active' : ''}" onclick="setHand('right')">Правша (справа)</button>
             </div>
           </div>
-          <div style="font-size:12px;color:#6B7280;background:#FAF9F6;padding:12px;border-radius:12px;margin-bottom:14px">
-            Автосохранение активно (данные хранятся в памяти устройства).<br/>
-            Сегодня: <b>${d}.${m}.${y}</b>
+
+          <div style="font-size:12px;color:#6B7280;margin-bottom:14px;text-align:center;">
+            Аккаунт: <b>${state.user.email}</b>
           </div>
+
           <div style="display:flex;flex-direction:column;gap:8px">
             <button class="primary-btn" onclick="closeModal()">Готово</button>
-            <button class="secondary-btn" onclick="resetDemoData()">Сбросить данные к исходным</button>
+            <button class="secondary-btn" style="color:#DC2626;" onclick="logoutUser()">Выйти из аккаунта</button>
           </div>
         </div>
       </div>
@@ -404,19 +488,97 @@ function renderModal() {
   return '';
 }
 
-// Действия
-window.switchTab = (t) => { state.tab = t; saveState(); render(); };
+// АВТОРИЗАЦИЯ И СЕМЬЯ
+window.loginWithGoogle = async () => {
+  state.authError = '';
+  const redirectUrl = window.location.origin + window.location.pathname;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: redirectUrl }
+  });
+  if (error) {
+    state.authError = error.message;
+    render();
+  }
+};
+
+window.toggleAuthMode = () => {
+  state.authMode = state.authMode === 'login' ? 'signup' : 'login';
+  state.authError = '';
+  render();
+};
+
+window.submitEmailAuth = async () => {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-pass').value;
+  if (!email || password.length < 6) {
+    state.authError = 'Введите корректный Email и пароль от 6 символов';
+    render();
+    return;
+  }
+  state.authError = '';
+  state.authLoading = true;
+  render();
+
+  const res = state.authMode === 'login'
+    ? await sb.auth.signInWithPassword({ email, password })
+    : await sb.auth.signUp({ email, password });
+
+  if (res.error) {
+    state.authLoading = false;
+    state.authError = res.error.message;
+    render();
+  } else if (res.data?.user && !res.data?.session) {
+    state.authLoading = false;
+    state.authError = 'Проверьте почту для подтверждения регистрации (или отключите Confirm email в настройках Supabase)';
+    render();
+  }
+};
+
+window.handleCreateFamily = async () => {
+  try {
+    state.authError = '';
+    state.authLoading = true;
+    render();
+    await createNewFamilyGroup();
+  } catch (e) {
+    state.authError = e.message || 'Ошибка создания семьи';
+  } finally {
+    state.authLoading = false;
+    render();
+  }
+};
+
+window.handleJoinFamily = async () => {
+  const code = document.getElementById('join-code-input').value;
+  try {
+    state.authError = '';
+    state.authLoading = true;
+    render();
+    await joinFamilyByCode(code);
+  } catch (e) {
+    state.authError = e.message || 'Неверный код';
+  } finally {
+    state.authLoading = false;
+    render();
+  }
+};
+
+window.logoutUser = async () => {
+  state.modal = null;
+  await sb.auth.signOut();
+};
+
+// НАВИГАЦИЯ И ДЕЙСТВИЯ В ОБЛАКЕ
+window.switchTab = (t) => { state.tab = t; saveLocalPrefs(); render(); };
 
 window.selectDay = (iso) => {
   state.selectedDay = iso;
-  // Если подошли близко к краю ленты — достраиваем дни вокруг выбранного
   const idx = state.days.findIndex(d => d.id === iso);
   if (idx <= 3 || idx >= state.days.length - 4) {
     state.days = buildDaysList(iso);
-    saveState();
     render(false);
   } else {
-    saveState();
     render(true);
   }
 };
@@ -425,29 +587,19 @@ window.jumpToDate = (iso) => {
   if (!iso) return;
   state.selectedDay = iso;
   state.days = buildDaysList(iso);
-  saveState();
   render(false);
 };
 
-window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; saveState(); render(); };
+window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; saveLocalPrefs(); render(); };
 window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(true); };
 window.openSettings = () => { state.modal = { type: 'settings' }; render(true); };
-window.setHand = (h) => { state.handedness = h; saveState(); render(true); };
+window.setHand = (h) => { state.handedness = h; saveLocalPrefs(); render(true); };
 window.closeModal = () => { state.modal = null; render(true); };
 window.openMealModal = (mealId) => { state.modal = { type: 'meal', mealId }; render(true); };
 window.openProductModal = (itemId) => { state.expiryMode = 'direct'; state.modal = { type: 'product', itemId }; render(true); };
 window.setExpMode = (m) => { state.expiryMode = m; render(true); };
 window.openNewStorageModal = () => { state.newStorageIcon = 'fridge'; state.modal = { type: 'newStorage' }; render(true); };
 window.pickStIcon = (ic) => { state.newStorageIcon = ic; render(true); };
-
-window.resetDemoData = () => {
-  if (!confirm('Вернуть исходные тестовые продукты и расписание?')) return;
-  localStorage.removeItem(STORAGE_KEY);
-  const fresh = getDefaultData();
-  Object.assign(state, fresh, { days: buildDaysList(fresh.selectedDay), modal: null, search: '' });
-  saveState();
-  render();
-};
 
 window.updateSearch = (val) => {
   state.search = val;
@@ -456,11 +608,23 @@ window.updateSearch = (val) => {
   if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
 };
 
-window.saveMealForm = (mealId) => {
+async function syncDayMealsToCloud(dayIso, mealsArr) {
+  state.meals[dayIso] = mealsArr;
+  render(true);
+  const rowId = `${state.familyId}_${dayIso}`;
+  await sb.from('day_meals').upsert({
+    id: rowId,
+    family_id: state.familyId,
+    day_iso: dayIso,
+    meals_json: mealsArr
+  });
+}
+
+window.saveMealForm = async (mealId) => {
   const title = document.getElementById('m-title').value.trim();
   const time = document.getElementById('m-time').value;
   const dishRaw = document.getElementById('m-dish').value;
-  const meals = getDayMeals(state.selectedDay);
+  const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
   const m = meals.find(x => x.id === mealId);
   if (m) {
     m.title = title || m.title || 'Перекус';
@@ -470,31 +634,31 @@ window.saveMealForm = (mealId) => {
     m.items.push(...lines);
   }
   state.modal = null;
-  saveState();
-  render(true);
+  await syncDayMealsToCloud(state.selectedDay, meals);
 };
 
-window.removeDish = (mealId, idx) => {
-  const m = getDayMeals(state.selectedDay).find(x => x.id === mealId);
+window.removeDish = async (mealId, idx) => {
+  const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
+  const m = meals.find(x => x.id === mealId);
   if (m) m.items.splice(idx, 1);
-  saveState();
-  render(true);
+  await syncDayMealsToCloud(state.selectedDay, meals);
 };
 
 window.toggleSelect = (id) => {
-  const it = state.items.find(x => x.id === id);
-  if (it) it.selected = !it.selected;
-  saveState();
+  if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+  else state.selectedIds.add(id);
   render();
 };
 
-window.deleteSelected = () => {
-  state.items = state.items.filter(x => !x.selected);
-  saveState();
+window.deleteSelected = async () => {
+  const ids = Array.from(state.selectedIds);
+  state.items = state.items.filter(x => !state.selectedIds.has(x.id));
+  state.selectedIds.clear();
   render();
+  await sb.from('items').delete().in('id', ids);
 };
 
-window.saveProductForm = (id) => {
+window.saveProductForm = async (id) => {
   const name = document.getElementById('p-name').value.trim();
   if (!name) return;
   const storageId = document.getElementById('p-storage').value;
@@ -510,33 +674,46 @@ window.saveProductForm = (id) => {
     if (prod) expiryDate = addDaysToDate(prod, days);
   }
 
+  state.modal = null;
+
   if (id) {
     const it = state.items.find(x => x.id === id);
     if (it) Object.assign(it, { name, storageId, qty, unit, expiryDate });
+    render();
+    await sb.from('items').update({
+      name, storage_id: storageId, qty, unit, expiry_date: expiryDate
+    }).eq('id', id);
   } else {
-    state.items.unshift({ id: 'p-' + Date.now(), name, storageId, qty, unit, expiryDate, selected: false });
+    const newId = 'p-' + Date.now();
+    state.items.unshift({ id: newId, name, storageId, qty, unit, expiryDate });
+    render();
+    await sb.from('items').insert({
+      id: newId, family_id: state.familyId, storage_id: storageId,
+      name, qty, unit, expiry_date: expiryDate
+    });
   }
-  state.modal = null;
-  saveState();
-  render();
 };
 
-window.deleteProduct = (id) => {
+window.deleteProduct = async (id) => {
   state.items = state.items.filter(x => x.id !== id);
   state.modal = null;
-  saveState();
   render();
+  await sb.from('items').delete().eq('id', id);
 };
 
-window.createStorage = () => {
+window.createStorage = async () => {
   const name = document.getElementById('st-name').value.trim();
   if (!name) return;
   const id = 'st-' + Date.now();
-  state.storages.unshift({ id, name, icon: state.newStorageIcon });
+  const newSt = { id, name, icon: state.newStorageIcon };
+  state.storages.unshift(newSt);
   state.selectedStorage = id;
   state.modal = null;
-  saveState();
   render();
+  await sb.from('storages').insert({
+    id, family_id: state.familyId, name, icon: state.newStorageIcon, sort_order: 0
+  });
 };
 
-render();
+// Запуск приложения
+initAuthAndData();
