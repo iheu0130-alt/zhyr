@@ -90,7 +90,7 @@ function render(keepRailScroll = false) {
     return;
   }
 
-  // ОСНОВНОЕ ПРИЛОЖЕНИЕ
+  // ОСНОВНОЕ ПРИЛОЖЕНИЕ (открывается сразу после авторизации)
   const isLeft = state.handedness === 'left';
   const todayISO = getTodayISO();
   const notifs = getNotifications();
@@ -310,17 +310,21 @@ function renderModal() {
           ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
 
           <div class="invite-box">
-            <div style="font-size:12px;color:#6B7280;">Ваш семейный код приглашения:</div>
-            <div class="invite-code">${state.inviteCode}</div>
+            <div style="font-size:12px;color:#6B7280;">Код приглашения вашей текущей семьи:</div>
+            <div class="invite-code">${state.inviteCode || '—'}</div>
             <div style="font-size:11.5px;color:#6B7280;margin-top:4px;">Отправьте этот код партнёру, чтобы вести общие схроны</div>
           </div>
 
           <div class="field" style="margin-top:12px;">
-            <span class="label">Или введите код партнёра, чтобы войти в его семью:</span>
+            <span class="label">Присоединиться к семье партнёра по коду:</span>
             <div style="display:flex;gap:8px;">
               <input id="join-code-input" class="input" type="text" placeholder="Код (например: A7X9K2)" style="text-transform:uppercase;font-weight:700;letter-spacing:1.5px;" />
               <button class="primary-btn" style="width:auto;padding:0 16px;" onclick="handleJoinFamily()">Войти</button>
             </div>
+          </div>
+
+          <div class="field" style="margin-top:10px;">
+            <button class="secondary-btn" onclick="handleCreateNewFamily()">+ Создать новую отдельную семью</button>
           </div>
 
           <div class="field" style="margin-top:14px;">
@@ -526,6 +530,20 @@ window.handleJoinFamily = async () => {
     render(true);
   } catch (e) {
     state.authError = e.message || 'Неверный код';
+    render(true);
+  }
+};
+
+window.handleCreateNewFamily = async () => {
+  if (!confirm('Создать новое чистое семейное пространство с новым кодом приглашения?')) return;
+  try {
+    state.authError = '';
+    state.familyNotice = '';
+    await createNewFamilyGroup();
+    state.familyNotice = 'Создана новая семья! Новый код приглашения готов.';
+    render(true);
+  } catch (e) {
+    state.authError = e.message || 'Ошибка создания семьи';
     render(true);
   }
 };
