@@ -1,4 +1,4 @@
-const SUPABASE_URL = 'https://' + 'hhtrxkiueqdeensdkryl.supabase.co';
+const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_KEY = 'sb_publishable_IMO-AHAvJ1inQ05YVpdFsQ_kAKnWaw5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -21,7 +21,8 @@ const SVG = {
   sweets: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M7.5 9.5L4 6l1 4-3 1 4 3.5M16.5 14.5L20 18l-1-4 3-1-4-3.5"/></svg>`,
   bar: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h6l-1 6a2 2 0 0 1-4 0L5 4z"/><line x1="8" y1="12" x2="8" y2="20"/><line x1="5" y1="20" x2="11" y2="20"/><path d="M14 7h5v4a2.5 2.5 0 0 1-5 0V7z"/><line x1="16.5" y1="13.5" x2="16.5" y2="20"/><line x1="14" y1="20" x2="19" y2="20"/></svg>`,
   check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  google: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`
+  google: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`,
+  apple: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>`
 };
 
 const DOW_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -81,11 +82,17 @@ const state = {
   authMode: 'login',
 
   tab: prefs.tab || 'calendar',
-  handedness: prefs.handedness || 'right',  
+  handedness: prefs.handedness || 'right',
   theme: prefs.theme || 'beige',
   selectedDay: getTodayISO(),
   selectedStorage: prefs.selectedStorage || 'fridge',
   days: buildDaysList(getTodayISO()),
+
+  // Настройки Push-уведомлений (по умолчанию 15:00 - 17:00)
+  pushEnabled: prefs.pushEnabled !== undefined ? prefs.pushEnabled : false,
+  notifStart: prefs.notifStart || '15:00',
+  notifEnd: prefs.notifEnd || '17:00',
+  lastPushDate: prefs.lastPushDate || '',
 
   storages: [],
   items: [],
@@ -104,7 +111,11 @@ function saveLocalPrefs() {
     tab: state.tab,
     handedness: state.handedness,
     theme: state.theme,
-    selectedStorage: state.selectedStorage
+    selectedStorage: state.selectedStorage,
+    pushEnabled: state.pushEnabled,
+    notifStart: state.notifStart,
+    notifEnd: state.notifEnd,
+    lastPushDate: state.lastPushDate
   }));
 }
 
@@ -119,6 +130,11 @@ async function initAuthAndData() {
   }
   state.authLoading = false;
   if (typeof render === 'function') render();
+
+  // Запускаем проверку Push-уведомлений раз в минуту
+  setInterval(() => {
+    if (typeof checkAndSendScheduledPush === 'function') checkAndSendScheduledPush();
+  }, 60000);
 
   sb.auth.onAuthStateChange(async (_event, session) => {
     const newUser = session?.user || null;
@@ -138,7 +154,6 @@ async function initAuthAndData() {
   });
 }
 
-// Автоматически загружаем семью или создаём её при первом входе через Google
 async function ensureAndLoadFamily() {
   const { data: member } = await sb
     .from('family_members')
@@ -176,7 +191,8 @@ async function fetchFamilyData() {
     name: row.name,
     qty: row.qty,
     unit: row.unit,
-    expiryDate: row.expiry_date || ''
+    expiryDate: row.expiry_date || '',
+    remindDays: row.remind_days !== null && row.remind_days !== undefined ? Number(row.remind_days) : 1
   }));
 
   const mealsMap = {};
@@ -184,6 +200,8 @@ async function fetchFamilyData() {
     mealsMap[row.day_iso] = row.meals_json || [];
   });
   state.meals = mealsMap;
+
+  if (typeof checkAndSendScheduledPush === 'function') checkAndSendScheduledPush();
 }
 
 function subscribeRealtime() {
@@ -228,8 +246,8 @@ async function createNewFamilyGroup() {
 
   const today = getTodayISO();
   await sb.from('items').insert([
-    { id: `${prefix}-p1`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Помидор', qty: '2', unit: 'шт', expiry_date: addDaysToDate(today, 1) },
-    { id: `${prefix}-p2`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Молоко', qty: '500', unit: 'мл', expiry_date: addDaysToDate(today, 5) },
+    { id: `${prefix}-p1`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Помидор', qty: '2', unit: 'шт', expiry_date: addDaysToDate(today, 1), remind_days: 1 },
+    { id: `${prefix}-p2`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Молоко', qty: '500', unit: 'мл', expiry_date: addDaysToDate(today, 5), remind_days: 1 },
   ]);
 
   state.familyId = fam.id;
@@ -238,7 +256,6 @@ async function createNewFamilyGroup() {
   subscribeRealtime();
 }
 
-// Переключение текущего аккаунта в семью партнёра по коду (из настроек)
 async function switchFamilyByCode(rawCode) {
   const code = rawCode.trim().toUpperCase();
   if (!code) throw new Error('Введите код приглашения');
