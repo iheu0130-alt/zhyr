@@ -642,4 +642,117 @@ input[type="date"] {
   color: #2563EB !important; /* насыщенный синий шрифт */
   font-weight: 600 !important;
 }
+/* Универсальная кастомная цветовая схема (2 цвета + автоконтраст) */
+.phone {
+  --bg-main: #F4F2ED;
+  --bg-card: #FFFFFF;
+  --text-main: #1C1B1A;
+  --text-muted: #6B7280;
+  --border-soft: rgba(0, 0, 0, 0.08);
+  --pill-bg: rgba(128, 128, 128, 0.12);
+
+  background-color: var(--bg-main) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-soft) !important;
+}
+
+.notif-card,
+.settings-btn,
+.main-card,
+.rail-btn.active,
+.search-box,
+.bottom-nav,
+.modal-sheet,
+.seg-btn.active,
+.google-btn {
+  background-color: var(--bg-card) !important;
+  color: var(--text-main) !important;
+}
+
+.bottom-nav,
+.day-banner,
+.storage-header,
+.storage-footer,
+.meal-slot {
+  border-color: var(--border-soft) !important;
+}
+
+.today-pill,
+.nav-btn.active,
+.input,
+.select,
+.textarea,
+.seg-control,
+.secondary-btn,
+.invite-box,
+.icon-btn:hover,
+.icon-opt.active,
+.storage-footer .icon-btn {
+  background-color: var(--pill-bg) !important;
+  color: var(--text-main) !important;
+}
+
+.rail-btn,
+.icon-btn,
+.settings-btn,
+.nav-btn.active,
+.meal-header,
+.prod-exp,
+.label,
+.auth-sub,
+.day-banner {
+  color: var(--text-main) !important;
+}
+
+.nav-btn,
+.del-dish,
+.add-more-link,
+.close-btn {
+  color: var(--text-muted) !important;
+}
+
+.checkbox {
+  border-color: var(--text-main) !important;
+  background-color: transparent !important;
+}
+
+.checkbox.checked,
+.primary-btn {
+  background-color: var(--text-main) !important;
+  color: var(--bg-card) !important;
+}
+
+.checkbox.checked svg {
+  stroke: var(--bg-card) !important;
+}
+
+.search-input {
+  color: var(--text-main) !important;
+}
+
+.search-input::placeholder,
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--text-muted) !important;
+}
+
+/* Предупреждения сроков годности */
+.prod-card,
+.prod-card.urgent {
+  border: none !important;
+  background: transparent !important;
+}
+
+.prod-exp.warning {
+  color: #2563EB !important;
+  font-weight: 600 !important;
+}
+
+.prod-exp.expired {
+  color: #EF4444 !important;
+}
+
+.dot-amber {
+  background-color: #2563EB !important;
+}
 
