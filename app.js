@@ -152,8 +152,9 @@ function render(keepRailScroll = false) {
         return a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'ru');
       });
 
-    const foundMeals = [];
+        const foundMeals = [];
     Object.entries(state.meals).forEach(([dayIso, mealsArr]) => {
+      if (dayIso < todayISO) return; // пропускаем прошедшие даты
       (mealsArr || []).forEach(m => {
         (m.items || []).forEach(dish => {
           if (dish.toLowerCase().includes(q) || (m.title && m.title.toLowerCase().includes(q))) {
@@ -163,6 +164,7 @@ function render(keepRailScroll = false) {
       });
     });
     foundMeals.sort((a, b) => a.dayIso.localeCompare(b.dayIso));
+
 
     const totalFound = foundItems.length + foundMeals.length;
 
