@@ -458,3 +458,21 @@ body {
 .phone.theme-lilac .rail-btn.is-today::after {
   background: #5B4B8A;
 }
+/* Идеальный стык активной вкладки с карточкой без зазора на скруглении */
+.side-rail {
+  padding-top: 18px;
+  padding-bottom: 22px;
+}
+
+.rail-btn.active {
+  box-shadow: none;
+  margin-left: -2px;
+  padding-left: 2px;
+}
+
+.workspace.left-hand .rail-btn.active {
+  margin-left: 0;
+  padding-left: 0;
+  margin-right: -2px;
+  padding-right: 2px;
+}
