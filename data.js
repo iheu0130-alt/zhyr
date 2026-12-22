@@ -3,6 +3,14 @@ const SUPABASE_KEY = 'sb_publishable_IMO-AHAvJ1inQ05YVpdFsQ_kAKnWaw5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const PREFS_KEY = 'zhyr_local_prefs_v1';
+function isDarkColor(hex) {
+  if (!hex || !hex.startsWith('#') || hex.length < 7) return false;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.52;
+}
 
 const SVG = {
   bell: `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/><circle cx="17.5" cy="6.5" r="3.5" fill="#F4F2ED"/><circle cx="17.5" cy="6.5" r="2.2" fill="#1C1B1A"/></svg>`,
@@ -83,7 +91,9 @@ const state = {
 
   tab: prefs.tab || 'calendar',
   handedness: prefs.handedness || 'right',
-  theme: prefs.theme || 'beige',
+    bgColor: prefs.bgColor || '#F4F2ED',
+  cardColor: prefs.cardColor || '#FFFFFF',
+
   selectedDay: getTodayISO(),
   selectedStorage: prefs.selectedStorage || 'fridge',
   days: buildDaysList(getTodayISO()),
@@ -110,7 +120,8 @@ function saveLocalPrefs() {
   localStorage.setItem(PREFS_KEY, JSON.stringify({
     tab: state.tab,
     handedness: state.handedness,
-    theme: state.theme,
+    bgColor: state.bgColor,
+    cardColor: state.cardColor,
     selectedStorage: state.selectedStorage,
     pushEnabled: state.pushEnabled,
     notifStart: state.notifStart,
@@ -118,6 +129,7 @@ function saveLocalPrefs() {
     lastPushDate: state.lastPushDate
   }));
 }
+
 
 let realtimeChannel = null;
 
