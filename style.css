@@ -596,3 +596,24 @@ input[type="date"] {
   z-index: 25;
   background: rgba(0, 0, 0, 0.06);
 }
+/* Закреплённая кнопка добавления продукта внизу карточки Схронов */
+.storage-footer {
+  padding: 10px 16px;
+  border-top: 1px solid #F3F4F6;
+  background-color: inherit;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.storage-footer .icon-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 10px;
+  border-radius: 14px;
+  background-color: #F4F2ED;
+}
+
+.phone.theme-lilac .storage-footer .icon-btn {
+  background-color: #E0F2EC;
+}
