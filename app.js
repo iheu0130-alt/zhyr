@@ -37,7 +37,7 @@ function getExpiryInfo(item) {
 
 function getNotifications() {
   const redList = [];
-  const orangeList = [];
+  const blueList = [];
 
   state.items.forEach(it => {
     const info = getExpiryInfo(it);
@@ -45,14 +45,14 @@ function getNotifications() {
       redList.push({ priority: 1, diff: info.diff, text: `${it.name} — срок годности истёк`, cls: 'dot-red' });
     } else if (info.status === 'warning') {
       const whenText = info.diff === 0 ? 'заканчивается сегодня' : `заканчивается через ${info.diff} ${getDaysPlural(info.diff)}`;
-      orangeList.push({ priority: 2, diff: info.diff, text: `${it.name} — ${whenText}`, cls: 'dot-amber' });
+      blueList.push({ priority: 2, diff: info.diff, text: `${it.name} — ${whenText}`, cls: 'dot-amber' });
     }
   });
 
   redList.sort((a, b) => a.diff - b.diff);
-  orangeList.sort((a, b) => a.diff - b.diff);
+  blueList.sort((a, b) => a.diff - b.diff);
 
-  const combined = [...redList, ...orangeList];
+  const combined = [...redList, ...blueList];
   if (combined.length === 0) {
     combined.push({ priority: 3, text: 'Всё свежее, просрочки нет', cls: 'dot-blue' });
   }
@@ -97,7 +97,8 @@ function scrollActiveDayIntoView() {
 function render(keepRailScroll = false) {
   const prevScroll = document.getElementById('days-rail')?.scrollTop || 0;
   const root = document.getElementById('app');
-   root.className = 'phone';
+  root.className = 'phone';
+
   const darkCard = isDarkColor(state.cardColor);
   root.style.setProperty('--bg-main', state.bgColor);
   root.style.setProperty('--bg-card', state.cardColor);
@@ -106,9 +107,8 @@ function render(keepRailScroll = false) {
   root.style.setProperty('--border-soft', darkCard ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)');
   root.style.setProperty('--pill-bg', darkCard ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.06)');
 
-
   if (state.authLoading) {
-    root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#6B7280;font-size:15px;">Загрузка данных...</div>`;
+    root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:15px;">Загрузка данных...</div>`;
     return;
   }
 
@@ -136,10 +136,91 @@ function render(keepRailScroll = false) {
   const todayISO = getTodayISO();
   const notifs = getNotifications();
   const visibleNotifs = state.notifExpanded ? notifs : notifs.slice(0, 1);
+  const q = state.search.trim().toLowerCase();
 
   let workspaceHTML = '';
 
-  if (state.tab === 'calendar' || state.tab === 'storage') {
+  if (q) {
+    // СКВОЗНОЙ ПОИСК ПО ВСЕМ ВКЛАДКАМ И СТРАНИЦАМ
+    const statusWeight = { expired: 1, warning: 2, ok: 3 };
+    const foundItems = state.items
+      .filter(it => it.name.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const stA = getExpiryInfo(a).status;
+        const stB = getExpiryInfo(b).status;
+        if (statusWeight[stA] !== statusWeight[stB]) return statusWeight[stA] - statusWeight[stB];
+        return a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'ru');
+      });
+
+    const foundMeals = [];
+    Object.entries(state.meals).forEach(([dayIso, mealsArr]) => {
+      (mealsArr || []).forEach(m => {
+        (m.items || []).forEach(dish => {
+          if (dish.toLowerCase().includes(q) || (m.title && m.title.toLowerCase().includes(q))) {
+            foundMeals.push({ dayIso, mealTitle: m.title || 'Приём пищи', time: m.time || '', dish });
+          }
+        });
+      });
+    });
+    foundMeals.sort((a, b) => a.dayIso.localeCompare(b.dayIso));
+
+    const totalFound = foundItems.length + foundMeals.length;
+
+    workspaceHTML = `
+      <div class="workspace">
+        <div class="main-card">
+          <div class="storage-header">
+            <div class="storage-title">Найдено: ${totalFound}</div>
+          </div>
+          <div class="scroll-area" style="padding:12px">
+            ${totalFound === 0 ? `<div style="text-align:center;color:var(--text-muted);font-size:14px;padding:40px 0">Ничего не найдено</div>` : ''}
+
+            ${foundItems.length > 0 ? `
+              <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;padding:4px 12px 6px;">
+                В схронах (${foundItems.length})
+              </div>
+              ${foundItems.map(it => {
+                const exp = getExpiryInfo(it);
+                const stName = state.storages.find(s => s.id === it.storageId)?.name || 'Схрон';
+                return `
+                  <div class="prod-card">
+                    <div class="prod-top">
+                      <div class="prod-left" style="flex-direction:column;align-items:flex-start;gap:2px;">
+                        <div class="prod-name">${it.name}</div>
+                        <span style="font-size:11.5px;color:var(--text-muted);">${stName}</span>
+                      </div>
+                      <div class="prod-qty">${it.qty} ${it.unit}</div>
+                    </div>
+                    <div class="prod-bottom" style="padding-left:0;">
+                      <div class="prod-exp ${exp.status}">${exp.text}</div>
+                      <button class="icon-btn" style="padding:4px" onclick="openProductModal('${it.id}')">${SVG.edit}</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            ` : ''}
+
+            ${foundMeals.length > 0 ? `
+              <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;padding:12px 12px 6px;">
+                В календаре (${foundMeals.length})
+              </div>
+              ${foundMeals.map(fm => `
+                <div class="prod-card" style="cursor:pointer;" onclick="state.search='';state.tab='calendar';jumpToDate('${fm.dayIso}');">
+                  <div class="prod-top">
+                    <div class="prod-name">${fm.dish}</div>
+                    <div style="font-size:12px;color:var(--text-muted);">${fm.time}</div>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+                    ${formatFullDateTitle(fm.dayIso)} · ${fm.mealTitle}
+                  </div>
+                </div>
+              `).join('')}
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (state.tab === 'calendar' || state.tab === 'storage') {
     let cardContent = '';
     let sideRail = '';
 
@@ -154,9 +235,7 @@ function render(keepRailScroll = false) {
         </div>
         <div class="scroll-area">
           ${meals.map(m => {
-            const dishes = state.search.trim()
-              ? m.items.filter(d => d.toLowerCase().includes(state.search.toLowerCase()))
-              : m.items;
+            const dishes = m.items;
             const title = m.custom && !m.title ? '...' : m.title;
             const time = m.custom && !m.time ? '.....' : m.time;
 
@@ -201,16 +280,12 @@ function render(keepRailScroll = false) {
           </div>
         </div>
       `;
-       } else {
+    } else {
       const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0] || { name: 'Схрон' };
-          const statusWeight = { expired: 1, warning: 2, ok: 3 };
+      const statusWeight = { expired: 1, warning: 2, ok: 3 };
 
       const filtered = state.items
-        .filter(it => {
-          const matchSt = state.search.trim() ? true : it.storageId === state.selectedStorage;
-          const matchQ = it.name.toLowerCase().includes(state.search.toLowerCase());
-          return matchSt && matchQ;
-        })
+        .filter(it => it.storageId === state.selectedStorage)
         .sort((a, b) => {
           const stA = getExpiryInfo(a).status;
           const stB = getExpiryInfo(b).status;
@@ -224,16 +299,16 @@ function render(keepRailScroll = false) {
 
       cardContent = `
         <div class="storage-header">
-          <div class="storage-title">${state.search.trim() ? 'Поиск по всем схронам' : currentSt.name}</div>
+          <div class="storage-title">${currentSt.name}</div>
           ${selCount > 0 ? `<button class="bulk-del-btn" onclick="deleteSelected()">Удалить (${selCount})</button>` : ''}
         </div>
         <div class="scroll-area" style="padding:12px">
-          ${filtered.length === 0 ? `<div style="text-align:center;color:#9CA3AF;font-size:14px;padding:40px 0">В этой ячейке пока пусто</div>` : ''}
+          ${filtered.length === 0 ? `<div style="text-align:center;color:var(--text-muted);font-size:14px;padding:40px 0">В этой ячейке пока пусто</div>` : ''}
           ${filtered.map(it => {
             const exp = getExpiryInfo(it);
             const isChecked = state.selectedIds.has(it.id);
             return `
-              <div class="prod-card ${exp.status === 'warning' ? 'urgent' : ''}">
+              <div class="prod-card">
                 <div class="prod-top">
                   <div class="prod-left">
                     <button class="checkbox ${isChecked ? 'checked' : ''}" onclick="toggleSelect('${it.id}')">${isChecked ? SVG.check : ''}</button>
@@ -256,13 +331,12 @@ function render(keepRailScroll = false) {
         </div>
       `;
 
-
       sideRail = `
         <div class="side-rail-wrap">
           <div class="side-rail storage-rail">
             <button class="rail-btn" onclick="openNewStorageModal()" title="Новая ячейка">${SVG.plusBox}</button>
             ${state.storages.map(st => `
-              <button class="rail-btn ${st.id === state.selectedStorage && !state.search.trim() ? 'active' : ''}"
+              <button class="rail-btn ${st.id === state.selectedStorage ? 'active' : ''}"
                       onclick="selectStorage('${st.id}')" title="${st.name}">
                 ${SVG[st.icon] || SVG.fridge}
               </button>
@@ -283,13 +357,13 @@ function render(keepRailScroll = false) {
       <div class="workspace">
         <div class="main-card">
           <div class="placeholder-box">
-            <div style="background:#F4F2ED;padding:16px;border-radius:18px;margin-bottom:12px">
+            <div style="background:var(--pill-bg);padding:16px;border-radius:18px;margin-bottom:12px">
               ${state.tab === 'recipes' ? SVG.recipes : SVG.shopping}
             </div>
             <div style="font-size:18px;font-weight:700;margin-bottom:6px">
               Раздел «${state.tab === 'recipes' ? 'Рецепты' : 'Покупки'}»
             </div>
-            <div style="font-size:13.5px;color:#6B7280;max-width:240px">
+            <div style="font-size:13.5px;color:var(--text-muted);max-width:240px">
               Спроектируем следующим этапом. Сейчас «Календарь» и «Схроны» уже синхронизируются в облаке!
             </div>
           </div>
@@ -298,7 +372,7 @@ function render(keepRailScroll = false) {
     `;
   }
 
-   root.innerHTML = `
+  root.innerHTML = `
     ${state.notifExpanded ? `<div class="notif-backdrop" onclick="toggleNotif()"></div>` : ''}
 
     <div class="top-bar ${isLeft ? 'left-hand' : ''}">
@@ -324,16 +398,14 @@ function render(keepRailScroll = false) {
       <button class="settings-btn" onclick="openSettings()">${SVG.settings}</button>
     </div>
 
-
     ${workspaceHTML}
 
     <div class="search-wrap">
       <div class="search-box">
         ${SVG.search}
-        <input class="search-input" type="text" placeholder="Найти продукт/рецепт.."
+        <input class="search-input" type="text" placeholder="Найти по всем схронам и дням..."
                value="${state.search}" oninput="updateSearch(this.value)" />
         ${state.search ? `<button class="close-btn" style="font-size:14px" onclick="updateSearch('')">✕</button>` : ''}
-        <button class="icon-btn" style="padding:2px" onclick="alert('Фильтры: скоро портятся, по ячейкам, по членам семьи')">${SVG.sliders}</button>
       </div>
     </div>
 
@@ -347,7 +419,7 @@ function render(keepRailScroll = false) {
     ${renderModal()}
   `;
 
-  if (state.tab === 'calendar') {
+  if (!q && state.tab === 'calendar') {
     if (keepRailScroll && document.getElementById('days-rail')) {
       document.getElementById('days-rail').scrollTop = prevScroll;
     } else {
@@ -371,10 +443,10 @@ function renderModal() {
           ${state.familyNotice ? `<div class="auth-error" style="background:#ECFDF5;color:#059669;">${state.familyNotice}</div>` : ''}
           ${state.authError ? `<div class="auth-error">${state.authError}</div>` : ''}
 
-          <div style="background:#FAF9F6;padding:14px;border-radius:16px;margin-bottom:14px;border:1px solid #E6E4DF;">
+          <div style="background:var(--pill-bg);padding:14px;border-radius:16px;margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <span style="font-size:13.5px;font-weight:700;">Push-уведомления о сроках</span>
-              <button class="seg-btn ${state.pushEnabled ? 'active' : ''}" style="padding:5px 12px;border:1px solid #E5E7EB;" onclick="togglePushNotifications()">
+              <button class="seg-btn ${state.pushEnabled ? 'active' : ''}" style="padding:5px 12px;" onclick="togglePushNotifications()">
                 ${state.pushEnabled ? 'Включены' : 'Включить'}
               </button>
             </div>
@@ -382,20 +454,20 @@ function renderModal() {
             <div class="row-2">
               <div>
                 <span class="label">С</span>
-                <input type="time" class="input" style="background:#FFFFFF;" value="${state.notifStart}" onchange="updateNotifWindow('start', this.value)" />
+                <input type="time" class="input" value="${state.notifStart}" onchange="updateNotifWindow('start', this.value)" />
               </div>
               <div>
                 <span class="label">До</span>
-                <input type="time" class="input" style="background:#FFFFFF;" value="${state.notifEnd}" onchange="updateNotifWindow('end', this.value)" />
+                <input type="time" class="input" value="${state.notifEnd}" onchange="updateNotifWindow('end', this.value)" />
               </div>
             </div>
             ${state.pushEnabled ? `<button class="add-more-link" style="margin-top:6px;" onclick="testPushNow()">Проверить уведомление сейчас</button>` : ''}
           </div>
 
           <div class="invite-box">
-            <div style="font-size:12px;color:#6B7280;">Код приглашения вашей текущей семьи:</div>
+            <div style="font-size:12px;color:var(--text-muted);">Код приглашения вашей текущей семьи:</div>
             <div class="invite-code">${state.inviteCode || '—'}</div>
-            <div style="font-size:11.5px;color:#6B7280;margin-top:4px;">Отправьте этот код партнёру, чтобы вести общие схроны</div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">Отправьте этот код партнёру, чтобы вести общие схроны</div>
           </div>
 
           <div class="field" style="margin-top:12px;">
@@ -410,7 +482,7 @@ function renderModal() {
             <button class="secondary-btn" onclick="handleCreateNewFamily()">+ Создать новую отдельную семью</button>
           </div>
 
-                    <div class="field" style="margin-top:14px;">
+          <div class="field" style="margin-top:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <span class="label" style="margin:0;">Цветовая схема (2 цвета)</span>
               <button class="add-more-link" style="padding:0;" onclick="resetColors()">Сбросить (бежевый/белый)</button>
@@ -427,7 +499,6 @@ function renderModal() {
             </div>
           </div>
 
-
           <div class="field" style="margin-top:10px;">
             <span class="label">Режим управления одной рукой</span>
             <div class="seg-control">
@@ -436,13 +507,13 @@ function renderModal() {
             </div>
           </div>
 
-          <div style="font-size:12px;color:#6B7280;margin-bottom:14px;text-align:center;">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;text-align:center;">
             Аккаунт: <b>${state.user.email}</b>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px">
             <button class="primary-btn" onclick="closeModal()">Готово</button>
-            <button class="secondary-btn" style="color:#DC2626;" onclick="logoutUser()">Выйти из аккаунта</button>
+            <button class="secondary-btn" style="color:#DC2626 !important;" onclick="logoutUser()">Выйти из аккаунта</button>
           </div>
         </div>
       </div>
@@ -514,7 +585,7 @@ function renderModal() {
             </div>
           </div>
 
-          <div style="background:#FAF9F6;padding:14px;border-radius:16px;margin-bottom:14px;border:1px solid #E6E4DF">
+          <div style="background:var(--pill-bg);padding:14px;border-radius:16px;margin-bottom:14px;">
             <div class="seg-control">
               <button class="seg-btn ${state.expiryMode === 'direct' ? 'active' : ''}" onclick="setExpMode('direct')">Дата окончания</button>
               <button class="seg-btn ${state.expiryMode === 'calc' ? 'active' : ''}" onclick="setExpMode('calc')">Производство + срок</button>
@@ -522,24 +593,24 @@ function renderModal() {
             ${state.expiryMode === 'direct' ? `
               <div>
                 <span class="label">Годен до</span>
-                <input id="p-exp" class="input" style="background:#FFFFFF" type="date" value="${it ? it.expiryDate : addDaysToDate(getTodayISO(), 3)}" />
+                <input id="p-exp" class="input" type="date" value="${it ? it.expiryDate : addDaysToDate(getTodayISO(), 3)}" />
               </div>
             ` : `
               <div class="row-2">
                 <div>
                   <span class="label">Дата производства</span>
-                  <input id="p-prod" class="input" style="background:#FFFFFF" type="date" value="${getTodayISO()}" />
+                  <input id="p-prod" class="input" type="date" value="${getTodayISO()}" />
                 </div>
                 <div>
                   <span class="label">Срок (дней)</span>
-                  <input id="p-days" class="input" style="background:#FFFFFF" type="number" value="5" />
+                  <input id="p-days" class="input" type="number" value="5" />
                 </div>
               </div>
             `}
           </div>
 
           <div class="field">
-            <span class="label">Уведомить за сколько дней до окончания (оранжевый индикатор):</span>
+            <span class="label">Уведомить за сколько дней до окончания:</span>
             <input id="p-remind" class="input" type="number" min="0" max="60" value="${remVal}" />
           </div>
 
@@ -685,7 +756,7 @@ window.updateNotifWindow = (which, val) => {
 
 window.testPushNow = () => { checkAndSendScheduledPush(true); };
 
-window.switchTab = (t) => { state.tab = t; saveLocalPrefs(); render(); };
+window.switchTab = (t) => { state.tab = t; state.search = ''; saveLocalPrefs(); render(); };
 
 window.selectDay = (iso) => {
   state.selectedDay = iso;
@@ -709,6 +780,7 @@ window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; sa
 window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(true); };
 window.openSettings = () => { state.authError = ''; state.familyNotice = ''; state.modal = { type: 'settings' }; render(true); };
 window.setHand = (h) => { state.handedness = h; saveLocalPrefs(); render(true); };
+
 window.updateColors = (which, hex) => {
   if (which === 'bg') state.bgColor = hex;
   if (which === 'card') state.cardColor = hex;
