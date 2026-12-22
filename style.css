@@ -498,3 +498,36 @@ input[type="date"] {
   min-height: 42px;
   text-align: center;
 }
+/* Уведомления: свёрнутое и полностью читаемое развёрнутое состояние */
+.notif-list.expanded {
+  max-height: 112px; /* комфортная высота примерно на 3-4 строки с переносами */
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.notif-list.expanded .notif-item {
+  height: auto;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  align-items: flex-start;
+  line-height: 1.35;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.notif-list.expanded .notif-item:first-child {
+  padding-top: 0;
+}
+
+.notif-list.expanded .notif-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.notif-list.expanded .dot {
+  margin-top: 6px; /* выравниваем цветную точку по первой строке текста */
+}
