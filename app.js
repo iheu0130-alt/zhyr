@@ -195,11 +195,23 @@ function render(keepRailScroll = false) {
       `;
        } else {
       const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0] || { name: 'Схрон' };
-      const filtered = state.items.filter(it => {
-        const matchSt = state.search.trim() ? true : it.storageId === state.selectedStorage;
-        const matchQ = it.name.toLowerCase().includes(state.search.toLowerCase());
-        return matchSt && matchQ;
-      });
+          const statusWeight = { expired: 1, warning: 2, ok: 3 };
+
+      const filtered = state.items
+        .filter(it => {
+          const matchSt = state.search.trim() ? true : it.storageId === state.selectedStorage;
+          const matchQ = it.name.toLowerCase().includes(state.search.toLowerCase());
+          return matchSt && matchQ;
+        })
+        .sort((a, b) => {
+          const stA = getExpiryInfo(a).status;
+          const stB = getExpiryInfo(b).status;
+          if (statusWeight[stA] !== statusWeight[stB]) {
+            return statusWeight[stA] - statusWeight[stB];
+          }
+          return a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'ru');
+        });
+
       const selCount = state.selectedIds.size;
 
       cardContent = `
