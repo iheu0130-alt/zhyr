@@ -277,28 +277,32 @@ function render(keepRailScroll = false) {
     `;
   }
 
-  root.innerHTML = `
-    <div class="top-bar ${isLeft ? 'left-hand' : ''}">
-            <div class="notif-card" onclick="toggleNotif()">
-        <div class="notif-left">
-          <div style="flex-shrink:0;position:relative;">
-            ${SVG.bell}
-            ${notifs.length > 1 && !state.notifExpanded ? `<span style="position:absolute;top:-4px;right:-6px;background:#EF4444;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:10px;">${notifs.length}</span>` : ''}
-          </div>
-          <div class="notif-list ${state.notifExpanded ? 'expanded' : ''}" onclick="${state.notifExpanded ? 'event.stopPropagation()' : ''}">
-            ${visibleNotifs.map(n => `
-              <div class="notif-item">
-                <span class="dot ${n.cls}"></span>
-                <span>${n.text}</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-        <div style="flex-shrink:0;padding:4px;transform:${state.notifExpanded ? 'rotate(180deg)' : 'none'}">${SVG.chevron}</div>
-      </div>
+   root.innerHTML = `
+    ${state.notifExpanded ? `<div class="notif-backdrop" onclick="toggleNotif()"></div>` : ''}
 
+    <div class="top-bar ${isLeft ? 'left-hand' : ''}">
+      <div class="notif-slot">
+        <div class="notif-card ${state.notifExpanded ? 'is-open' : ''}" onclick="toggleNotif()">
+          <div class="notif-left">
+            <div style="flex-shrink:0;position:relative;margin-top:${state.notifExpanded ? '2px' : '0'};">
+              ${SVG.bell}
+              ${notifs.length > 1 && !state.notifExpanded ? `<span style="position:absolute;top:-4px;right:-6px;background:#EF4444;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:10px;">${notifs.length}</span>` : ''}
+            </div>
+            <div class="notif-list ${state.notifExpanded ? 'expanded' : ''}" onclick="${state.notifExpanded ? 'event.stopPropagation()' : ''}">
+              ${visibleNotifs.map(n => `
+                <div class="notif-item">
+                  <span class="dot ${n.cls}"></span>
+                  <span>${n.text}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div style="flex-shrink:0;padding:4px;transform:${state.notifExpanded ? 'rotate(180deg)' : 'none'}">${SVG.chevron}</div>
+        </div>
+      </div>
       <button class="settings-btn" onclick="openSettings()">${SVG.settings}</button>
     </div>
+
 
     ${workspaceHTML}
 
