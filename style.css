@@ -629,6 +629,7 @@ input[type="date"] {
   font-weight: 600;
 }
 /* Убираем синие рамки и красим текст срока в оранжевый */
+/* Убираем рамки и красим предупреждение о скором окончании срока в синий */
 .prod-card,
 .prod-card.urgent,
 .phone.theme-lilac .prod-card,
@@ -638,6 +639,7 @@ input[type="date"] {
 }
 
 .prod-exp.warning {
-  color: #EA580C !important; /* яркий оранжевый шрифт для «Хана через 1 день» */
+  color: #2563EB !important; /* насыщенный синий шрифт */
   font-weight: 600 !important;
 }
+
