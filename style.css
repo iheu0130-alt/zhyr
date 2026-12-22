@@ -628,3 +628,16 @@ input[type="date"] {
   color: #D97706; /* насыщенный, хорошо читаемый оранжевый цвет */
   font-weight: 600;
 }
+/* Убираем синие рамки и красим текст срока в оранжевый */
+.prod-card,
+.prod-card.urgent,
+.phone.theme-lilac .prod-card,
+.phone.theme-lilac .prod-card.urgent {
+  border: none !important;
+  background: transparent !important;
+}
+
+.prod-exp.warning {
+  color: #EA580C !important; /* яркий оранжевый шрифт для «Хана через 1 день» */
+  font-weight: 600 !important;
+}
