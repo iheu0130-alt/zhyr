@@ -193,7 +193,7 @@ function render(keepRailScroll = false) {
           </div>
         </div>
       `;
-    } else {
+       } else {
       const currentSt = state.storages.find(s => s.id === state.selectedStorage) || state.storages[0] || { name: 'Схрон' };
       const filtered = state.items.filter(it => {
         const matchSt = state.search.trim() ? true : it.storageId === state.selectedStorage;
@@ -228,13 +228,14 @@ function render(keepRailScroll = false) {
               </div>
             `;
           }).join('')}
-          <div class="center-plus-wrap" style="padding-top:16px">
-            <button class="icon-btn" onclick="openProductModal(null)">
-              ${SVG.plusBox} <span style="font-size:14px;font-weight:500">Добавить продукт</span>
-            </button>
-          </div>
+        </div>
+        <div class="storage-footer">
+          <button class="icon-btn" onclick="openProductModal(null)">
+            ${SVG.plusBox} <span style="font-size:14px;font-weight:600">Добавить продукт</span>
+          </button>
         </div>
       `;
+
 
       sideRail = `
         <div class="side-rail-wrap">
