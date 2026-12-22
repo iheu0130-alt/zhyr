@@ -279,20 +279,24 @@ function render(keepRailScroll = false) {
 
   root.innerHTML = `
     <div class="top-bar ${isLeft ? 'left-hand' : ''}">
-      <div class="notif-card" onclick="toggleNotif()">
+            <div class="notif-card" onclick="toggleNotif()">
         <div class="notif-left">
           <div style="flex-shrink:0;position:relative;">
             ${SVG.bell}
             ${notifs.length > 1 && !state.notifExpanded ? `<span style="position:absolute;top:-4px;right:-6px;background:#EF4444;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:10px;">${notifs.length}</span>` : ''}
           </div>
-          <div class="notif-list" style="${state.notifExpanded ? 'max-height:58px;overflow-y:auto;' : ''}">
+          <div class="notif-list ${state.notifExpanded ? 'expanded' : ''}" onclick="${state.notifExpanded ? 'event.stopPropagation()' : ''}">
             ${visibleNotifs.map(n => `
-              <div class="notif-item"><span class="dot ${n.cls}"></span><span style="overflow:hidden;text-overflow:ellipsis;">${n.text}</span></div>
+              <div class="notif-item">
+                <span class="dot ${n.cls}"></span>
+                <span>${n.text}</span>
+              </div>
             `).join('')}
           </div>
         </div>
-        <div style="transform:${state.notifExpanded ? 'rotate(180deg)' : 'none'}">${SVG.chevron}</div>
+        <div style="flex-shrink:0;padding:4px;transform:${state.notifExpanded ? 'rotate(180deg)' : 'none'}">${SVG.chevron}</div>
       </div>
+
       <button class="settings-btn" onclick="openSettings()">${SVG.settings}</button>
     </div>
 
