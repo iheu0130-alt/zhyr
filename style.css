@@ -531,3 +531,68 @@ input[type="date"] {
 .notif-list.expanded .dot {
   margin-top: 6px; /* выравниваем цветную точку по первой строке текста */
 }
+/* Плавающая выпадающая панель уведомлений поверх контента */
+.top-bar {
+  position: relative;
+  z-index: 30;
+}
+
+.notif-slot {
+  flex: 1;
+  min-width: 0;
+  height: 68px; /* жёстко фиксируем высоту, чтобы нижний экран не сдвигался */
+  position: relative;
+}
+
+.notif-card {
+  height: 100%;
+  transition: box-shadow 0.2s ease;
+}
+
+.notif-card.is-open {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto;
+  z-index: 40;
+  align-items: flex-start;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.notif-card.is-open .notif-left {
+  align-items: flex-start;
+}
+
+.notif-list.expanded {
+  max-height: 220px; /* удобно листать 4–5 уведомлений с полным текстом */
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.notif-list.expanded .notif-item {
+  height: auto;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  align-items: flex-start;
+  line-height: 1.38;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.notif-list.expanded .notif-item:first-child { padding-top: 2px; }
+.notif-list.expanded .notif-item:last-child { border-bottom: none; padding-bottom: 2px; }
+.notif-list.expanded .dot { margin-top: 6px; }
+
+/* Невидимая подложка для закрытия списка по клику мимо */
+.notif-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: rgba(0, 0, 0, 0.06);
+}
