@@ -97,7 +97,16 @@ function scrollActiveDayIntoView() {
 function render(keepRailScroll = false) {
   const prevScroll = document.getElementById('days-rail')?.scrollTop || 0;
   const root = document.getElementById('app');
-  root.className = 'phone ' + (state.theme === 'lilac' ? 'theme-lilac' : '');
+   const root = document.getElementById('app');
+  root.className = 'phone';
+  const darkCard = isDarkColor(state.cardColor);
+  root.style.setProperty('--bg-main', state.bgColor);
+  root.style.setProperty('--bg-card', state.cardColor);
+  root.style.setProperty('--text-main', darkCard ? '#FFFFFF' : '#1C1B1A');
+  root.style.setProperty('--text-muted', darkCard ? 'rgba(255,255,255,0.65)' : '#6B7280');
+  root.style.setProperty('--border-soft', darkCard ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)');
+  root.style.setProperty('--pill-bg', darkCard ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.06)');
+
 
   if (state.authLoading) {
     root.innerHTML = `<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#6B7280;font-size:15px;">Загрузка данных...</div>`;
@@ -402,13 +411,23 @@ function renderModal() {
             <button class="secondary-btn" onclick="handleCreateNewFamily()">+ Создать новую отдельную семью</button>
           </div>
 
-          <div class="field" style="margin-top:14px;">
-            <span class="label">Цветовая схема</span>
-            <div class="seg-control">
-              <button class="seg-btn ${state.theme !== 'lilac' ? 'active' : ''}" onclick="setTheme('beige')">Бежево-белая</button>
-              <button class="seg-btn ${state.theme === 'lilac' ? 'active' : ''}" onclick="setTheme('lilac')">Лилово-мятная</button>
+                    <div class="field" style="margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span class="label" style="margin:0;">Цветовая схема (2 цвета)</span>
+              <button class="add-more-link" style="padding:0;" onclick="resetColors()">Сбросить (бежевый/белый)</button>
+            </div>
+            <div class="row-2">
+              <div style="display:flex;align-items:center;justify-content:space-between;background:var(--pill-bg);padding:8px 12px;border-radius:12px;">
+                <span style="font-size:12.5px;">Фон (бежевый)</span>
+                <input type="color" value="${state.bgColor}" onchange="updateColors('bg', this.value)" style="width:28px;height:28px;border:none;background:none;cursor:pointer;" />
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;background:var(--pill-bg);padding:8px 12px;border-radius:12px;">
+                <span style="font-size:12.5px;">Карточки (белый)</span>
+                <input type="color" value="${state.cardColor}" onchange="updateColors('card', this.value)" style="width:28px;height:28px;border:none;background:none;cursor:pointer;" />
+              </div>
             </div>
           </div>
+
 
           <div class="field" style="margin-top:10px;">
             <span class="label">Режим управления одной рукой</span>
