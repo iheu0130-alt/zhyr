@@ -97,8 +97,7 @@ function scrollActiveDayIntoView() {
 function render(keepRailScroll = false) {
   const prevScroll = document.getElementById('days-rail')?.scrollTop || 0;
   const root = document.getElementById('app');
-   const root = document.getElementById('app');
-  root.className = 'phone';
+   root.className = 'phone';
   const darkCard = isDarkColor(state.cardColor);
   root.style.setProperty('--bg-main', state.bgColor);
   root.style.setProperty('--bg-card', state.cardColor);
