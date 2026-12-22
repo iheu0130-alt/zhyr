@@ -617,3 +617,14 @@ input[type="date"] {
 .phone.theme-lilac .storage-footer .icon-btn {
   background-color: #E0F2EC;
 }
+/* Выделение скоро портящихся продуктов оранжевым шрифтом вместо рамки */
+.prod-card.urgent,
+.phone.theme-lilac .prod-card.urgent {
+  border-color: transparent;
+  background: transparent;
+}
+
+.prod-exp.warning {
+  color: #D97706; /* насыщенный, хорошо читаемый оранжевый цвет */
+  font-weight: 600;
+}
