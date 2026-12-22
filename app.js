@@ -710,7 +710,20 @@ window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; sa
 window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(true); };
 window.openSettings = () => { state.authError = ''; state.familyNotice = ''; state.modal = { type: 'settings' }; render(true); };
 window.setHand = (h) => { state.handedness = h; saveLocalPrefs(); render(true); };
-window.setTheme = (th) => { state.theme = th; saveLocalPrefs(); render(true); };
+window.updateColors = (which, hex) => {
+  if (which === 'bg') state.bgColor = hex;
+  if (which === 'card') state.cardColor = hex;
+  saveLocalPrefs();
+  render(true);
+};
+
+window.resetColors = () => {
+  state.bgColor = '#F4F2ED';
+  state.cardColor = '#FFFFFF';
+  saveLocalPrefs();
+  render(true);
+};
+
 window.closeModal = () => { state.modal = null; render(true); };
 window.openMealModal = (mealId) => { state.modal = { type: 'meal', mealId }; render(true); };
 window.openProductModal = (itemId) => { state.expiryMode = 'direct'; state.modal = { type: 'product', itemId }; render(true); };
