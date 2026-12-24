@@ -839,21 +839,47 @@ async function syncDayMealsToCloud(dayIso, mealsArr) {
 }
 
 window.saveMealForm = async (mealId) => {
-  const title = document.getElementById('m-title').value.trim();
-  const time = document.getElementById('m-time').value;
-  const dishRaw = document.getElementById('m-dish').value;
-  const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
-  const m = meals.find(x => x.id === mealId);
-  if (m) {
-    m.title = title || m.title || 'Перекус';
-    m.time = time || m.time || '16:00';
-    m.custom = false;
+  try {
+    const title = document.getElementById('m-title').value.trim();
+    const time = document.getElementById('m-time').value;
+    const dishRaw = document.getElementById('m-dish').value;
+    const servingsEl = document.getElementById('m-servings');
+    const autoShopEl = document.getElementById('m-auto-shop');
+
+    const servings = Math.max(1, Number(servingsEl ? servingsEl.value : state.defaultServings));
+    const autoShop = autoShopEl ? autoShopEl.checked : false;
+
+    const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
+    const m = meals.find(x => x.id === mealId);
     const lines = dishRaw.split('\n').map(s => s.trim()).filter(Boolean);
-    m.items.push(...lines);
+
+    if (m) {
+      m.title = title || m.title || 'Перекус';
+      m.time = time || m.time || '16:00';
+      m.custom = false;
+      m.items.push(...lines);
+    }
+    state.modal = null;
+    await syncDayMealsToCloud(state.selectedDay, meals);
+
+    if (autoShop && lines.length > 0) {
+      if (typeof runMode2RecipeAnalysis !== 'function') {
+        alert('Ошибка: файл recipes.js не загружен. Проверьте его подключение в index.html.');
+        return;
+      }
+      const reports = [];
+      for (const dish of lines) {
+        const rep = await runMode2RecipeAnalysis(dish, servings, state.selectedDay);
+        reports.push(rep);
+      }
+      render(true);
+      alert(reports.join('\n\n──────────\n\n'));
+    }
+  } catch (err) {
+    alert('Ошибка автоподбора: ' + (err.message || err));
   }
-  state.modal = null;
-  await syncDayMealsToCloud(state.selectedDay, meals);
 };
+
 
 window.removeDish = async (mealId, idx) => {
   const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
