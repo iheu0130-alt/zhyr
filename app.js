@@ -534,7 +534,7 @@ function renderModal() {
     `;
   }
 
-  if (state.modal.type === 'meal') {
+    if (state.modal.type === 'meal') {
     const meal = getDayMeals(state.selectedDay).find(m => m.id === state.modal.mealId);
     return `
       <div class="modal-backdrop" onclick="closeModal(event)">
@@ -555,13 +555,24 @@ function renderModal() {
           </div>
           <div class="field">
             <span class="label">Блюдо или напиток (можно несколько с новой строки)</span>
-            <textarea id="m-dish" class="textarea" rows="3" placeholder="Например: Сырники со сметаной"></textarea>
+            <textarea id="m-dish" class="textarea" rows="3" placeholder="Например: Лазанья"></textarea>
+          </div>
+          <div class="row-2 field" style="align-items:center;background:var(--pill-bg);padding:10px 12px;border-radius:14px;">
+            <div>
+              <span class="label" style="margin-bottom:2px;">Количество порций</span>
+              <input id="m-servings" class="input" type="number" min="1" max="30" value="${state.defaultServings}" style="padding:8px;" />
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding-top:14px;">
+              <input id="m-auto-shop" type="checkbox" checked style="width:18px;height:18px;" />
+              <label for="m-auto-shop" style="font-size:12.5px;line-height:1.25;">Подобрать продукты в Покупки</label>
+            </div>
           </div>
           <button class="primary-btn" onclick="saveMealForm('${meal.id}')">Сохранить в календарь</button>
         </div>
       </div>
     `;
   }
+
 
   if (state.modal.type === 'product') {
     const it = state.modal.itemId ? state.items.find(i => i.id === state.modal.itemId) : null;
