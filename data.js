@@ -3,14 +3,6 @@ const SUPABASE_KEY = 'sb_publishable_IMO-AHAvJ1inQ05YVpdFsQ_kAKnWaw5';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const PREFS_KEY = 'zhyr_local_prefs_v1';
-function isDarkColor(hex) {
-  if (!hex || !hex.startsWith('#') || hex.length < 7) return false;
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance < 0.52;
-}
 
 const SVG = {
   bell: `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/><circle cx="17.5" cy="6.5" r="3.5" fill="#F4F2ED"/><circle cx="17.5" cy="6.5" r="2.2" fill="#1C1B1A"/></svg>`,
@@ -19,9 +11,9 @@ const SVG = {
   plusBox: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
   edit: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
   search: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
-  sliders: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>`,
+  camera: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
   recipes: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18v2H3z"/><path d="M12 6a7 7 0 0 1 7 7H5a7 7 0 0 1 7-7z"/><circle cx="12" cy="4" r="1.5"/></svg>`,
-  calendar: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="15.5" cy="15.5" r="3" fill="#FFFFFF"/><polyline points="15.5 14 15.5 15.5 16.5 16.5"/></svg>`,
+  calendar: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="15.5" cy="15.5" r="3" fill="var(--bg-card)"/><polyline points="15.5 14 15.5 15.5 16.5 16.5"/></svg>`,
   shopping: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 6 9 9 5"/><line x1="12" y1="7" x2="20" y2="7"/><polyline points="4 12 6 14 9 10"/><line x1="12" y1="12" x2="20" y2="12"/><polyline points="4 17 6 19 9 15"/><line x1="12" y1="17" x2="20" y2="17"/></svg>`,
   fridge: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="5" y1="10" x2="19" y2="10"/><line x1="8" y1="5" x2="8" y2="8"/><line x1="8" y1="13" x2="8" y2="17"/></svg>`,
   freezer: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="4" y1="8" x2="20" y2="8"/><path d="M12 11v6M9.5 12.5l5 3M14.5 12.5l-5 3"/></svg>`,
@@ -29,12 +21,64 @@ const SVG = {
   sweets: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M7.5 9.5L4 6l1 4-3 1 4 3.5M16.5 14.5L20 18l-1-4 3-1-4-3.5"/></svg>`,
   bar: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h6l-1 6a2 2 0 0 1-4 0L5 4z"/><line x1="8" y1="12" x2="8" y2="20"/><line x1="5" y1="20" x2="11" y2="20"/><path d="M14 7h5v4a2.5 2.5 0 0 1-5 0V7z"/><line x1="16.5" y1="13.5" x2="16.5" y2="20"/><line x1="14" y1="20" x2="19" y2="20"/></svg>`,
   check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  google: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`,
-  apple: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>`
+  google: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`
 };
 
 const DOW_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const MONTH_NAMES = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+// Категории как в магазине (в порядке обхода торгового зала)
+const SHOP_CATEGORIES = [
+  'Овощи и фрукты',
+  'Молочные продукты и яйца',
+  'Мясо, птица и рыба',
+  'Хлеб и выпечка',
+  'Бакалея, крупы и макароны',
+  'Сладости и снеки',
+  'Напитки и бар',
+  'Заморозка',
+  'Соусы и консервы',
+  'Хозтовары и прочее'
+];
+
+// База данных продуктов для автоопределения категории, срока годности (дней) и типа ячейки
+const PRODUCT_DB = [
+  { keys: ['молоко', 'кефир', 'ряженка', 'сливки'], cat: 'Молочные продукты и яйца', days: 5, icon: 'fridge', unit: 'мл' },
+  { keys: ['творог', 'сметана', 'йогурт'], cat: 'Молочные продукты и яйца', days: 7, icon: 'fridge', unit: 'г' },
+  { keys: ['сыр', 'моцарелла', 'пармезан', 'масло сливочное'], cat: 'Молочные продукты и яйца', days: 14, icon: 'fridge', unit: 'г' },
+  { keys: ['яйцо', 'яйца'], cat: 'Молочные продукты и яйца', days: 25, icon: 'fridge', unit: 'шт' },
+  { keys: ['помидор', 'огурец', 'огурцы', 'перец', 'салат', 'зелень', 'укроп', 'петрушка'], cat: 'Овощи и фрукты', days: 5, icon: 'fridge', unit: 'г' },
+  { keys: ['банан', 'яблоко', 'яблоки', 'груша', 'апельсин', 'мандарин', 'лимон'], cat: 'Овощи и фрукты', days: 7, icon: 'fridge', unit: 'кг' },
+  { keys: ['картофель', 'картошка', 'морковь', 'лук', 'чеснок', 'капуста'], cat: 'Овощи и фрукты', days: 21, icon: 'pantry', unit: 'кг' },
+  { keys: ['курица', 'филе', 'индейка', 'говядина', 'свинина', 'фарш'], cat: 'Мясо, птица и рыба', days: 3, icon: 'fridge', unit: 'г' },
+  { keys: ['рыба', 'лосось', 'семга', 'форель', 'треска', 'креветки'], cat: 'Заморозка', days: 60, icon: 'freezer', unit: 'г' },
+  { keys: ['пельмени', 'вареники', 'мороженое', 'ягоды замороженные'], cat: 'Заморозка', days: 90, icon: 'freezer', unit: 'г' },
+  { keys: ['хлеб', 'батон', 'булка', 'лаваш'], cat: 'Хлеб и выпечка', days: 4, icon: 'pantry', unit: 'шт' },
+  { keys: ['гречка', 'рис', 'овсянка', 'макароны', 'спагетти', 'мука', 'сахар', 'соль'], cat: 'Бакалея, крупы и макароны', days: 365, icon: 'pantry', unit: 'г' },
+  { keys: ['гранола', 'мюсли', 'хлопья', 'шоколад', 'печенье', 'конфеты', 'мед'], cat: 'Сладости и снеки', days: 180, icon: 'sweets', unit: 'г' },
+  { keys: ['вода', 'сок', 'кола', 'лимонад', 'чай', 'кофе'], cat: 'Напитки и бар', days: 180, icon: 'bar', unit: 'мл' },
+  { keys: ['виски', 'вино', 'пиво', 'апероль', 'джин', 'ром'], cat: 'Напитки и бар', days: 730, icon: 'bar', unit: 'мл' },
+  { keys: ['кетчуп', 'майонез', 'соевый соус', 'масло растительное', 'оливковое'], cat: 'Соусы и консервы', days: 90, icon: 'fridge', unit: 'мл' },
+  { keys: ['салфетки', 'губки', 'бумага', 'пакеты', 'мыло', 'порошок'], cat: 'Хозтовары и прочее', days: 0, icon: 'none', unit: 'шт' }
+];
+
+function guessProductMeta(name) {
+  const low = (name || '').trim().toLowerCase();
+  if (!low) return { category: 'Хозтовары и прочее', days: 7, icon: 'fridge', unit: 'шт' };
+  const found = PRODUCT_DB.find(entry => entry.keys.some(k => low.includes(k)));
+  if (found) {
+    return { category: found.cat, days: found.days, icon: found.icon, unit: found.unit };
+  }
+  return { category: 'Хозтовары и прочее', days: 7, icon: 'fridge', unit: 'шт' };
+}
+
+function isDarkColor(hex) {
+  if (!hex || !hex.startsWith('#') || hex.length < 7) return false;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.52;
+}
 
 function toISODate(dateObj) {
   const y = dateObj.getFullYear();
@@ -91,14 +135,14 @@ const state = {
 
   tab: prefs.tab || 'calendar',
   handedness: prefs.handedness || 'right',
-    bgColor: prefs.bgColor || '#F4F2ED',
+  bgColor: prefs.bgColor || '#F4F2ED',
   cardColor: prefs.cardColor || '#FFFFFF',
-
   selectedDay: getTodayISO(),
   selectedStorage: prefs.selectedStorage || 'fridge',
+  selectedShopList: prefs.selectedShopList || '',
   days: buildDaysList(getTodayISO()),
 
-  // Настройки Push-уведомлений (по умолчанию 15:00 - 17:00)
+  defaultServings: prefs.defaultServings || 2,
   pushEnabled: prefs.pushEnabled !== undefined ? prefs.pushEnabled : false,
   notifStart: prefs.notifStart || '15:00',
   notifEnd: prefs.notifEnd || '17:00',
@@ -107,6 +151,8 @@ const state = {
   storages: [],
   items: [],
   meals: {},
+  shopLists: [],
+  shopItems: [],
   selectedIds: new Set(),
 
   search: '',
@@ -123,13 +169,14 @@ function saveLocalPrefs() {
     bgColor: state.bgColor,
     cardColor: state.cardColor,
     selectedStorage: state.selectedStorage,
+    selectedShopList: state.selectedShopList,
+    defaultServings: state.defaultServings,
     pushEnabled: state.pushEnabled,
     notifStart: state.notifStart,
     notifEnd: state.notifEnd,
     lastPushDate: state.lastPushDate
   }));
 }
-
 
 let realtimeChannel = null;
 
@@ -143,7 +190,6 @@ async function initAuthAndData() {
   state.authLoading = false;
   if (typeof render === 'function') render();
 
-  // Запускаем проверку Push-уведомлений раз в минуту
   setInterval(() => {
     if (typeof checkAndSendScheduledPush === 'function') checkAndSendScheduledPush();
   }, 60000);
@@ -186,10 +232,12 @@ async function ensureAndLoadFamily() {
 async function fetchFamilyData() {
   if (!state.familyId) return;
 
-  const [stRes, itRes, mlRes] = await Promise.all([
+  const [stRes, itRes, mlRes, slRes, siRes] = await Promise.all([
     sb.from('storages').select('*').eq('family_id', state.familyId).order('sort_order', { ascending: true }),
     sb.from('items').select('*').eq('family_id', state.familyId),
-    sb.from('day_meals').select('*').eq('family_id', state.familyId)
+    sb.from('day_meals').select('*').eq('family_id', state.familyId),
+    sb.from('shopping_lists').select('*').eq('family_id', state.familyId).order('sort_order', { ascending: true }),
+    sb.from('shopping_items').select('*').eq('family_id', state.familyId)
   ]);
 
   state.storages = stRes.data || [];
@@ -213,6 +261,33 @@ async function fetchFamilyData() {
   });
   state.meals = mealsMap;
 
+  // Списки покупок: если у семьи ещё нет Базового списка — создаём его автоматически
+  let lists = slRes.data || [];
+  if (lists.length === 0) {
+    const baseId = `${state.familyId.slice(0, 8)}-base`;
+    const baseList = { id: baseId, family_id: state.familyId, name: 'Базовый список', is_default: true, sort_order: 999 };
+    await sb.from('shopping_lists').insert(baseList);
+    lists = [baseList];
+  }
+  state.shopLists = lists;
+  if (!state.selectedShopList || !lists.some(l => l.id === state.selectedShopList)) {
+    const def = lists.find(l => l.is_default) || lists[lists.length - 1];
+    state.selectedShopList = def.id;
+  }
+
+  state.shopItems = (siRes.data || []).map(row => ({
+    id: row.id,
+    listId: row.list_id,
+    name: row.name,
+    category: row.category || 'Хозтовары и прочее',
+    qty: row.qty || '1',
+    unit: row.unit || 'шт',
+    defaultShelfDays: row.default_shelf_days ?? 7,
+    targetStorageId: row.target_storage_id || '',
+    skipStorage: !!row.skip_storage,
+    checked: !!row.checked
+  }));
+
   if (typeof checkAndSendScheduledPush === 'function') checkAndSendScheduledPush();
 }
 
@@ -229,6 +304,14 @@ function subscribeRealtime() {
       if (typeof render === 'function') render(true);
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'day_meals', filter: `family_id=eq.${state.familyId}` }, async () => {
+      await fetchFamilyData();
+      if (typeof render === 'function') render(true);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_lists', filter: `family_id=eq.${state.familyId}` }, async () => {
+      await fetchFamilyData();
+      if (typeof render === 'function') render(true);
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items', filter: `family_id=eq.${state.familyId}` }, async () => {
       await fetchFamilyData();
       if (typeof render === 'function') render(true);
     })
@@ -256,11 +339,8 @@ async function createNewFamilyGroup() {
   ];
   await sb.from('storages').insert(defaultStorages);
 
-  const today = getTodayISO();
-  await sb.from('items').insert([
-    { id: `${prefix}-p1`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Помидор', qty: '2', unit: 'шт', expiry_date: addDaysToDate(today, 1), remind_days: 1 },
-    { id: `${prefix}-p2`, family_id: fam.id, storage_id: `${prefix}-fridge`, name: 'Молоко', qty: '500', unit: 'мл', expiry_date: addDaysToDate(today, 5), remind_days: 1 },
-  ]);
+  const baseShopList = { id: `${prefix}-base`, family_id: fam.id, name: 'Базовый список', is_default: true, sort_order: 999 };
+  await sb.from('shopping_lists').insert(baseShopList);
 
   state.familyId = fam.id;
   state.inviteCode = code;
