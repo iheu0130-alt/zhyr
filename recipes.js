@@ -15,6 +15,19 @@ const BUILTIN_RECIPES = [
     ]
   },
   {
+    keys: ['тирамису'],
+    name: 'Тирамису классический',
+    servings: 4,
+    ingredients: [
+      { name: 'Сыр Маскарпоне', qty: 250, unit: 'г' },
+      { name: 'Печенье Савоярди', qty: 200, unit: 'г' },
+      { name: 'Яйца', qty: 3, unit: 'шт' },
+      { name: 'Сахар', qty: 75, unit: 'г' },
+      { name: 'Кофе молотый', qty: 30, unit: 'г' },
+      { name: 'Какао порошок', qty: 20, unit: 'г' }
+    ]
+  },
+  {
     keys: ['карбонара', 'карбонару', 'паста карбонара'],
     name: 'Паста Карбонара',
     servings: 2,
@@ -36,6 +49,18 @@ const BUILTIN_RECIPES = [
       { name: 'Мука', qty: 50, unit: 'г' },
       { name: 'Сахар', qty: 30, unit: 'г' },
       { name: 'Сметана', qty: 100, unit: 'г' }
+    ]
+  },
+  {
+    keys: ['блины', 'блинчики'],
+    name: 'Блины на молоке',
+    servings: 3,
+    ingredients: [
+      { name: 'Молоко', qty: 500, unit: 'мл' },
+      { name: 'Яйца', qty: 2, unit: 'шт' },
+      { name: 'Мука', qty: 200, unit: 'г' },
+      { name: 'Сахар', qty: 30, unit: 'г' },
+      { name: 'Масло растительное', qty: 30, unit: 'мл' }
     ]
   },
   {
@@ -85,10 +110,74 @@ const BUILTIN_RECIPES = [
       { name: 'Сыр Пармезан', qty: 50, unit: 'г' },
       { name: 'Хлеб', qty: 100, unit: 'г' }
     ]
+  },
+  {
+    keys: ['оливье'],
+    name: 'Салат Оливье',
+    servings: 4,
+    ingredients: [
+      { name: 'Картофель', qty: 300, unit: 'г' },
+      { name: 'Морковь', qty: 150, unit: 'г' },
+      { name: 'Яйца', qty: 4, unit: 'шт' },
+      { name: 'Колбаса варёная', qty: 250, unit: 'г' },
+      { name: 'Огурцы маринованные', qty: 150, unit: 'г' },
+      { name: 'Горошек консервированный', qty: 200, unit: 'г' },
+      { name: 'Майонез', qty: 100, unit: 'г' }
+    ]
+  },
+  {
+    keys: ['шарлотка', 'шарлотку'],
+    name: 'Яблочная шарлотка',
+    servings: 4,
+    ingredients: [
+      { name: 'Яблоки', qty: 400, unit: 'г' },
+      { name: 'Яйца', qty: 3, unit: 'шт' },
+      { name: 'Сахар', qty: 150, unit: 'г' },
+      { name: 'Мука', qty: 150, unit: 'г' }
+    ]
   }
 ];
 
-// Приведение единиц измерения для корректного вычитания остатков в схронах
+const RU_TO_EN_DISHES = {
+  'тирамису': 'Tiramisu',
+  'чизкейк': 'Cheesecake',
+  'брауни': 'Brownie',
+  'панкейки': 'Pancakes',
+  'вафли': 'Waffles',
+  'бургер': 'Burger',
+  'тако': 'Taco',
+  'буррито': 'Burrito',
+  'гуляш': 'Goulash',
+  'шакшука': 'Shakshuka',
+  'хумус': 'Hummus',
+  'фалафель': 'Falafel',
+  'рамен': 'Ramen',
+  'том ям': 'Tom Yum',
+  'болоньезе': 'Bolognese',
+  'ризотто': 'Risotto',
+  'рагу': 'Stew',
+  'стейк': 'Steak',
+  'лосось': 'Salmon',
+  'креветки': 'Prawns'
+};
+
+const EN_TO_RU_ING = {
+  'milk': 'Молоко', 'sugar': 'Сахар', 'flour': 'Мука', 'butter': 'Масло сливочное',
+  'egg': 'Яйцо', 'eggs': 'Яйца', 'salt': 'Соль', 'pepper': 'Перец',
+  'chicken': 'Курица', 'beef': 'Говядина', 'pork': 'Свинина', 'salmon': 'Лосось',
+  'garlic': 'Чеснок', 'onion': 'Лук', 'tomato': 'Помидор', 'tomatoes': 'Помидоры',
+  'potato': 'Картофель', 'potatoes': 'Картофель', 'carrot': 'Морковь', 'carrots': 'Морковь',
+  'cheese': 'Сыр', 'parmesan': 'Сыр Пармезан', 'mozzarella': 'Сыр Моцарелла',
+  'mascarpone': 'Сыр Маскарпоне', 'cream': 'Сливки', 'heavy cream': 'Сливки',
+  'coffee': 'Кофе', 'cocoa': 'Какао', 'chocolate': 'Шоколад', 'rice': 'Рис',
+  'pasta': 'Макароны', 'spaghetti': 'Спагетти', 'olive oil': 'Оливковое масло'
+};
+
+function translateIngToRu(enName) {
+  const low = enName.toLowerCase().trim();
+  return EN_TO_RU_ING[low] || enName;
+}
+
 function normalizeQtyUnit(qty, unit) {
   const num = parseFloat(String(qty).replace(',', '.')) || 0;
   const u = (unit || '').toLowerCase().trim();
@@ -107,7 +196,56 @@ function formatSmartQty(val, baseUnit) {
   return { qty: String(Math.ceil(val * 10) / 10), unit: baseUnit };
 }
 
-// Поиск рецепта: 1) в личной вкладке «Рецепты», 2) во встроенной базе, 3) в интернете (TheMealDB)
+async function resolveRecipeForDish(dishName) {
+  const q = dishName.trim().toLowerCase();
+
+  // 1. Первично ищем в личных рецептах семьи (вкладка «Рецепты»)
+  const userRec = (state.recipes || []).find(r => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase()));
+  if (userRec && userRec.ingredients && userRec.ingredients.length > 0) {
+    return { source: 'ваших рецептов', name: userRec.name, servings: Number(userRec.servings || 2), ingredients: userRec.ingredients };
+  }
+
+  // 2. Ищем во встроенной базе блюд
+  const builtIn = BUILTIN_RECIPES.find(r => r.keys.some(k => q.includes(k)));
+  if (builtIn) {
+    return { source: 'базы рецептов', name: builtIn.name, servings: builtIn.servings, ingredients: builtIn.ingredients };
+  }
+
+  // 3. Ищем в интернете (переводим ключевое слово на английский при необходимости)
+  let searchTerm = dishName.trim();
+  for (const [ruKey, enVal] of Object.entries(RU_TO_EN_DISHES)) {
+    if (q.includes(ruKey)) {
+      searchTerm = enVal;
+      break;
+    }
+  }
+
+  try {
+    const url = 'https://' + 'themealdb.com' + '/api/json/v1/1/search.php?s=' + encodeURIComponent(searchTerm);
+    const resp = await fetch(url);
+    const data = await resp.json();
+    if (data && data.meals && data.meals[0]) {
+      const meal = data.meals[0];
+      const ings = [];
+      for (let i = 1; i <= 20; i++) {
+        const rawName = (meal[`strIngredient${i}`] || '').trim();
+        const measure = (meal[`strMeasure${i}`] || '').trim();
+        if (rawName) {
+          const numMatch = measure.match(/(\d+(\.\d+)?)/);
+          const qty = numMatch ? Number(numMatch[1]) : 1;
+          const unit = measure.toLowerCase().includes('ml') ? 'мл' : (measure.toLowerCase().includes('g') ? 'г' : 'шт');
+          ings.push({ name: translateIngToRu(rawName), qty, unit });
+        }
+      }
+      if (ings.length > 0) {
+        return { source: 'интернета', name: dishName.trim(), servings: 2, ingredients: ings };
+      }
+    }
+  } catch (e) {}
+
+  return null;
+}
+
 async function resolveRecipeForDish(dishName) {
   const q = dishName.trim().toLowerCase();
 
