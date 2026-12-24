@@ -153,6 +153,7 @@ const state = {
   meals: {},
   shopLists: [],
   shopItems: [],
+  recipes: [],
   selectedIds: new Set(),
 
   search: '',
@@ -232,13 +233,15 @@ async function ensureAndLoadFamily() {
 async function fetchFamilyData() {
   if (!state.familyId) return;
 
-  const [stRes, itRes, mlRes, slRes, siRes] = await Promise.all([
+    const [stRes, itRes, mlRes, slRes, siRes, recRes] = await Promise.all([
     sb.from('storages').select('*').eq('family_id', state.familyId).order('sort_order', { ascending: true }),
     sb.from('items').select('*').eq('family_id', state.familyId),
     sb.from('day_meals').select('*').eq('family_id', state.familyId),
     sb.from('shopping_lists').select('*').eq('family_id', state.familyId).order('sort_order', { ascending: true }),
-    sb.from('shopping_items').select('*').eq('family_id', state.familyId)
+    sb.from('shopping_items').select('*').eq('family_id', state.familyId),
+    sb.from('recipes').select('*').eq('family_id', state.familyId)
   ]);
+
 
   state.storages = stRes.data || [];
   if (state.storages.length && !state.storages.some(s => s.id === state.selectedStorage)) {
@@ -287,6 +290,7 @@ async function fetchFamilyData() {
     skipStorage: !!row.skip_storage,
     checked: !!row.checked
   }));
+  state.recipes = recRes.data || [];
 
   if (typeof checkAndSendScheduledPush === 'function') checkAndSendScheduledPush();
 }
@@ -315,6 +319,11 @@ function subscribeRealtime() {
       await fetchFamilyData();
       if (typeof render === 'function') render(true);
     })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes', filter: `family_id=eq.${state.familyId}` }, async () => {
+      await fetchFamilyData();
+      if (typeof render === 'function') render(true);
+    })
+
     .subscribe();
 }
 
