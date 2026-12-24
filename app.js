@@ -1212,3 +1212,253 @@ window.confirmDistributeToStorages = async () => {
 
   if (newItemsToInsert.length > 0) {
     await sb.from('items').insert(new
+ItemsToInsert);
+}
+if (shopIdsToDelete.length > 0) {
+await sb.from('shopping_items').delete().in('id', shopIdsToDelete);
+}
+};
+// АВТОРИЗАЦИЯ И СЕМЬЯ
+window.loginWithGoogle = async () => {
+state.authError = '';
+const redirectUrl = window.location.origin + window.location.pathname;
+const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectUrl } });
+if (error) { state.authError = error.message; render(); }
+};
+window.toggleAuthMode = () => {
+state.authMode = state.authMode === 'login' ? 'signup' : 'login';
+state.authError = '';
+render();
+};
+window.submitEmailAuth = async () => {
+const email = document.getElementById('auth-email').value.trim();
+const password = document.getElementById('auth-pass').value;
+if (!email || password.length < 6) {
+state.authError = 'Введите корректный Email и пароль от 6 символов';
+render();
+return;
+}
+state.authError = '';
+state.authLoading = true;
+render();
+const res = state.authMode === 'login'
+? await sb.auth.signInWithPassword({ email, password })
+: await sb.auth.signUp({ email, password });
+if (res.error) {
+state.authLoading = false;
+state.authError = res.error.message;
+render();
+} else if (res.data?.user && !res.data?.session) {
+state.authLoading = false;
+state.authError = 'Проверьте почту для подтверждения регистрации';
+render();
+}
+};
+window.handleJoinFamily = async () => {
+const code = document.getElementById('join-code-input').value;
+try {
+state.authError = '';
+state.familyNotice = '';
+await switchFamilyByCode(code);
+state.familyNotice = 'Вы успешно подключились к общей семье!';
+render(true);
+} catch (e) {
+state.authError = e.message || 'Неверный код';
+render(true);
+}
+};
+window.handleCreateNewFamily = async () => {
+if (!confirm('Создать новое чистое семейное пространство с новым кодом приглашения?')) return;
+try {
+state.authError = '';
+state.familyNotice = '';
+await createNewFamilyGroup();
+state.familyNotice = 'Создана новая семья! Новый код приглашения готов.';
+render(true);
+} catch (e) {
+state.authError = e.message || 'Ошибка создания семьи';
+render(true);
+}
+};
+window.logoutUser = async () => {
+state.modal = null;
+await sb.auth.signOut();
+};
+window.updateDefaultServings = (val) => {
+state.defaultServings = Math.max(1, Number(val || 2));
+saveLocalPrefs();
+};
+window.togglePushNotifications = async () => {
+if (!('Notification' in window)) {
+alert('Ваш браузер не поддерживает Push-уведомления. На iPhone сначала добавьте сайт на экран «Домой».');
+return;
+}
+if (!state.pushEnabled) {
+const perm = await Notification.requestPermission();
+if (perm === 'granted') {
+state.pushEnabled = true;
+saveLocalPrefs();
+checkAndSendScheduledPush(false);
+} else {
+alert('Разрешение на уведомления отклонено в настройках браузера.');
+}
+} else {
+state.pushEnabled = false;
+saveLocalPrefs();
+}
+render(true);
+};
+window.updateNotifWindow = (which, val) => {
+if (which === 'start') state.notifStart = val;
+if (which === 'end') state.notifEnd = val;
+state.lastPushDate = '';
+saveLocalPrefs();
+checkAndSendScheduledPush(false);
+};
+window.testPushNow = () => { checkAndSendScheduledPush(true); };
+window.switchTab = (t) => { state.tab = t; state.search = ''; saveLocalPrefs(); render(); };
+window.selectDay = (iso) => {
+state.selectedDay = iso;
+const idx = state.days.findIndex(d => d.id === iso);
+if (idx <= 3 || idx >= state.days.length - 4) {
+state.days = buildDaysList(iso);
+render(false);
+} else {
+render(true);
+}
+};
+window.jumpToDate = (iso) => {
+if (!iso) return;
+state.selectedDay = iso;
+state.days = buildDaysList(iso);
+render(false);
+};
+window.selectStorage = (s) => { state.search = ''; state.selectedStorage = s; saveLocalPrefs(); render(); };
+window.toggleNotif = () => { state.notifExpanded = !state.notifExpanded; render(true); };
+window.openSettings = () => { state.authError = ''; state.familyNotice = ''; state.modal = { type: 'settings' }; render(true); };
+window.setHand = (h) => { state.handedness = h; saveLocalPrefs(); render(true); };
+window.updateColors = (which, hex) => {
+if (which === 'bg') state.bgColor = hex;
+if (which === 'card') state.cardColor = hex;
+saveLocalPrefs();
+render(true);
+};
+window.resetColors = () => {
+state.bgColor = '#F4F2ED';
+state.cardColor = '#FFFFFF';
+saveLocalPrefs();
+render(true);
+};
+window.closeModal = () => { state.modal = null; render(true); };
+window.openMealModal = (mealId) => { state.modal = { type: 'meal', mealId }; render(true); };
+window.openProductModal = (itemId) => { state.expiryMode = 'direct'; state.modal = { type: 'product', itemId }; render(true); };
+window.setExpMode = (m) => { state.expiryMode = m; render(true); };
+window.openNewStorageModal = () => { state.newStorageIcon = 'fridge'; state.modal = { type: 'newStorage' }; render(true); };
+window.pickStIcon = (ic) => { state.newStorageIcon = ic; render(true); };
+window.updateSearch = (val) => {
+state.search = val;
+render(true);
+const inp = document.querySelector('.search-input');
+if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+};
+async function syncDayMealsToCloud(dayIso, mealsArr) {
+state.meals[dayIso] = mealsArr;
+render(true);
+const rowId = ${state.familyId}_${dayIso};
+const { error } = await sb.from('day_meals').upsert({
+id: rowId, family_id: state.familyId, day_iso: dayIso, meals_json: mealsArr
+});
+if (error) alert('Ошибка сохранения расписания: ' + error.message);
+}
+window.saveMealForm = async (mealId) => {
+const title = document.getElementById('m-title').value.trim();
+const time = document.getElementById('m-time').value;
+const dishRaw = document.getElementById('m-dish').value;
+const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
+const m = meals.find(x => x.id === mealId);
+if (m) {
+m.title = title || m.title || 'Перекус';
+m.time = time || m.time || '16:00';
+m.custom = false;
+const lines = dishRaw.split('\n').map(s => s.trim()).filter(Boolean);
+m.items.push(...lines);
+}
+state.modal = null;
+await syncDayMealsToCloud(state.selectedDay, meals);
+};
+window.removeDish = async (mealId, idx) => {
+const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
+const m = meals.find(x => x.id === mealId);
+if (m) m.items.splice(idx, 1);
+await syncDayMealsToCloud(state.selectedDay, meals);
+};
+window.toggleSelect = (id) => {
+if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+else state.selectedIds.add(id);
+render();
+};
+window.deleteSelected = async () => {
+const ids = Array.from(state.selectedIds);
+state.items = state.items.filter(x => !state.selectedIds.has(x.id));
+state.selectedIds.clear();
+render();
+const { error } = await sb.from('items').delete().in('id', ids);
+if (error) alert('Ошибка удаления: ' + error.message);
+};
+window.saveProductForm = async (id) => {
+const name = document.getElementById('p-name').value.trim();
+if (!name) return;
+const storageId = document.getElementById('p-storage').value;
+const qty = document.getElementById('p-qty').value.trim() || '1';
+const unit = document.getElementById('p-unit').value;
+const remindDays = Math.max(0, Number(document.getElementById('p-remind').value ?? 1));
+let expiryDate = '';
+if (state.expiryMode === 'direct') {
+expiryDate = document.getElementById('p-exp').value;
+} else {
+const prod = document.getElementById('p-prod').value;
+const days = Number(document.getElementById('p-days').value || 0);
+if (prod) expiryDate = addDaysToDate(prod, days);
+}
+state.modal = null;
+if (id) {
+const it = state.items.find(x => x.id === id);
+if (it) Object.assign(it, { name, storageId, qty, unit, expiryDate, remindDays });
+render();
+const { error } = await sb.from('items').update({
+name, storage_id: storageId, qty, unit, expiry_date: expiryDate, remind_days: remindDays
+}).eq('id', id);
+if (error) alert('Ошибка обновления продукта: ' + error.message);
+} else {
+const newId = 'p-' + Date.now();
+state.items.unshift({ id: newId, name, storageId, qty, unit, expiryDate, remindDays });
+render();
+const { error } = await sb.from('items').insert({
+id: newId, family_id: state.familyId, storage_id: storageId,
+name, qty, unit, expiry_date: expiryDate, remind_days: remindDays
+});
+if (error) alert('Ошибка добавления продукта: ' + error.message);
+}
+};
+window.deleteProduct = async (id) => {
+state.items = state.items.filter(x => x.id !== id);
+state.modal = null;
+render();
+const { error } = await sb.from('items').delete().eq('id', id);
+if (error) alert('Ошибка удаления: ' + error.message);
+};
+window.createStorage = async () => {
+const name = document.getElementById('st-name').value.trim();
+if (!name) return;
+const id = 'st-' + Date.now();
+const newSt = { id, name, icon: state.newStorageIcon };
+state.storages.unshift(newSt);
+state.selectedStorage = id;
+state.modal = null;
+render();
+const { error } = await sb.from('storages').insert({
+id, family_id: state.familyId, name, icon: state.newStorageIcon, sort_order: 0
+});
+if (error) alert('Ошибка создания ячейки: ' + error.message);
+};
+initAuthAndData();
