@@ -35,16 +35,18 @@
       });
     }
 
-    async function boot() {
+      async function boot() {
       try {
         await loadScript('https://' + 'cdn.jsdelivr.net' + '/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
         await loadScript('data.js');
         await loadScript('shopping.js');
+        await loadScript('recipes.js');
         await loadScript('app.js');
       } catch (err) {
         setStatus('<div style="color:#DC2626"><b>Ошибка загрузки:</b><br/>' + err.message + '</div>');
       }
     }
+
     boot();
   </script>
 </body>
