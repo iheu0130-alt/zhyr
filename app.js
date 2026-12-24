@@ -368,23 +368,15 @@ function render(keepRailScroll = false) {
         ${sideRail}
       </div>
     `;
-  } else {
+   } else {
+    const recUI = renderRecipesWorkspace();
     workspaceHTML = `
       <div class="workspace">
-        <div class="main-card">
-          <div class="placeholder-box">
-            <div style="background:var(--pill-bg);padding:16px;border-radius:18px;margin-bottom:12px">
-              ${SVG.recipes}
-            </div>
-            <div style="font-size:18px;font-weight:700;margin-bottom:6px">Раздел «Рецепты»</div>
-            <div style="font-size:13.5px;color:var(--text-muted);max-width:240px">
-              Спроектируем следующим шагом — и свяжем его с авторасчётом ингредиентов в Календаре и Покупках!
-            </div>
-          </div>
-        </div>
+        <div class="main-card">${recUI.cardContent}</div>
       </div>
     `;
   }
+
 
   root.innerHTML = `
     ${state.notifExpanded ? `<div class="notif-backdrop" onclick="toggleNotif()"></div>` : ''}
