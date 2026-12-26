@@ -84,15 +84,16 @@ function renderShoppingWorkspace() {
           const isText = sl.display_mode === 'text';
           const iconSvg = SVG[sl.icon || 'bag'] || SVG.bag;
           return `
-            <button class="rail-btn ${isText ? '<span>' + sl.name + '</span>' : iconSvg} ${sl.id === curList.id ? 'active' : ''}"
+            <button class="rail-btn ${isText ? 'list-rail-btn' : ''} ${sl.id === curList.id ? 'active' : ''}"
                     onclick="selectShopList('${sl.id}')" title="${sl.name}">
-              ${isText ? sl.name : iconSvg}
+              ${isText ? '<span>' + sl.name + '</span>' : iconSvg}
             </button>
           `;
         }).join('')}
       </div>
     </div>
   `;
+
 
 
   return { cardContent, sideRail };
