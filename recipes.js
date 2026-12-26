@@ -264,8 +264,6 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
         finalCategory === 'Напитки и бар' ? 'bar' : meta.icon
       );
 
-      const targetStId = findDefaultStorageForIcon(meta.icon);
-
       const existingShop = state.shopItems.find(
         si => si.listId === baseList.id && !si.checked && si.name.toLowerCase() === ingLow
       );
@@ -325,7 +323,6 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
   return report;
 }
 
-function renderRecipesWorkspace() {
   const recipes = (state.recipes || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
   const cardContent = `
