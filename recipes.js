@@ -4,13 +4,13 @@ const BUILTIN_RECIPES = [
     name: 'Суши / Роллы домашние',
     servings: 2,
     ingredients: [
-      { name: 'Рис для суши', qty: 250, unit: 'г' },
-      { name: 'Листы нори', qty: 4, unit: 'шт' },
-      { name: 'Лосось слабосолёный', qty: 200, unit: 'г' },
-      { name: 'Сыр творожный', qty: 150, unit: 'г' },
-      { name: 'Огурец', qty: 1, unit: 'шт' },
-      { name: 'Авокадо', qty: 1, unit: 'шт' },
-      { name: 'Соевый соус', qty: 50, unit: 'мл' }
+      { name: 'Рис для суши', qty: 250, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 365 },
+      { name: 'Листы нори', qty: 4, unit: 'шт', category: 'Бакалея, крупы и макароны', shelf_days: 365 },
+      { name: 'Лосось слабосолёный', qty: 200, unit: 'г', category: 'Мясо, птица и рыба', shelf_days: 5 },
+      { name: 'Сыр творожный', qty: 150, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 14 },
+      { name: 'Огурец', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 5 },
+      { name: 'Авокадо', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 5 },
+      { name: 'Соевый соус', qty: 50, unit: 'мл', category: 'Соусы и консервы', shelf_days: 180 }
     ]
   },
   {
@@ -18,13 +18,13 @@ const BUILTIN_RECIPES = [
     name: 'Лазанья болоньезе',
     servings: 2,
     ingredients: [
-      { name: 'Фарш мясной', qty: 300, unit: 'г' },
-      { name: 'Листы для лазаньи', qty: 150, unit: 'г' },
-      { name: 'Сыр Моцарелла', qty: 150, unit: 'г' },
-      { name: 'Помидоры в собственном соку', qty: 250, unit: 'г' },
-      { name: 'Молоко', qty: 250, unit: 'мл' },
-      { name: 'Масло сливочное', qty: 30, unit: 'г' },
-      { name: 'Лук репчатый', qty: 1, unit: 'шт' }
+      { name: 'Фарш мясной', qty: 300, unit: 'г', category: 'Мясо, птица и рыба', shelf_days: 3 },
+      { name: 'Листы для лазаньи', qty: 150, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 365 },
+      { name: 'Сыр Моцарелла', qty: 150, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 14 },
+      { name: 'Помидоры в собственном соку', qty: 250, unit: 'г', category: 'Соусы и консервы', shelf_days: 180 },
+      { name: 'Молоко', qty: 250, unit: 'мл', category: 'Молочные продукты и яйца', shelf_days: 5 },
+      { name: 'Масло сливочное', qty: 30, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 20 },
+      { name: 'Лук репчатый', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 21 }
     ]
   },
   {
@@ -32,13 +32,13 @@ const BUILTIN_RECIPES = [
     name: 'Паста Болоньезе',
     servings: 2,
     ingredients: [
-      { name: 'Спагетти', qty: 200, unit: 'г' },
-      { name: 'Фарш мясной', qty: 250, unit: 'г' },
-      { name: 'Помидоры в собственном соку', qty: 200, unit: 'г' },
-      { name: 'Лук репчатый', qty: 1, unit: 'шт' },
-      { name: 'Морковь', qty: 100, unit: 'г' },
-      { name: 'Чеснок', qty: 1, unit: 'шт' },
-      { name: 'Сыр Пармезан', qty: 40, unit: 'г' }
+      { name: 'Спагетти', qty: 200, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 365 },
+      { name: 'Фарш мясной', qty: 250, unit: 'г', category: 'Мясо, птица и рыба', shelf_days: 3 },
+      { name: 'Помидоры в собственном соку', qty: 200, unit: 'г', category: 'Соусы и консервы', shelf_days: 180 },
+      { name: 'Лук репчатый', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Морковь', qty: 100, unit: 'г', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Чеснок', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 30 },
+      { name: 'Сыр Пармезан', qty: 40, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 30 }
     ]
   },
   {
@@ -46,12 +46,12 @@ const BUILTIN_RECIPES = [
     name: 'Тирамису классический',
     servings: 4,
     ingredients: [
-      { name: 'Сыр Маскарпоне', qty: 250, unit: 'г' },
-      { name: 'Печенье Савоярди', qty: 200, unit: 'г' },
-      { name: 'Яйца', qty: 3, unit: 'шт' },
-      { name: 'Сахар', qty: 75, unit: 'г' },
-      { name: 'Кофе молотый', qty: 30, unit: 'г' },
-      { name: 'Какао порошок', qty: 20, unit: 'г' }
+      { name: 'Сыр Маскарпоне', qty: 250, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 14 },
+      { name: 'Печенье Савоярди', qty: 200, unit: 'г', category: 'Сладости и снеки', shelf_days: 180 },
+      { name: 'Яйца', qty: 3, unit: 'шт', category: 'Молочные продукты и яйца', shelf_days: 25 },
+      { name: 'Сахар', qty: 75, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 730 },
+      { name: 'Кофе молотый', qty: 30, unit: 'г', category: 'Напитки и бар', shelf_days: 180 },
+      { name: 'Какао порошок', qty: 20, unit: 'г', category: 'Сладости и снеки', shelf_days: 365 }
     ]
   },
   {
@@ -59,11 +59,11 @@ const BUILTIN_RECIPES = [
     name: 'Паста Карбонара',
     servings: 2,
     ingredients: [
-      { name: 'Спагетти', qty: 200, unit: 'г' },
-      { name: 'Бекон', qty: 120, unit: 'г' },
-      { name: 'Яйца', qty: 2, unit: 'шт' },
-      { name: 'Сыр Пармезан', qty: 60, unit: 'г' },
-      { name: 'Чеснок', qty: 1, unit: 'шт' }
+      { name: 'Спагетти', qty: 200, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 365 },
+      { name: 'Бекон', qty: 120, unit: 'г', category: 'Мясо, птица и рыба', shelf_days: 10 },
+      { name: 'Яйца', qty: 2, unit: 'шт', category: 'Молочные продукты и яйца', shelf_days: 25 },
+      { name: 'Сыр Пармезан', qty: 60, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 30 },
+      { name: 'Чеснок', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 30 }
     ]
   },
   {
@@ -71,11 +71,11 @@ const BUILTIN_RECIPES = [
     name: 'Сырники со сметаной',
     servings: 2,
     ingredients: [
-      { name: 'Творог', qty: 350, unit: 'г' },
-      { name: 'Яйцо', qty: 1, unit: 'шт' },
-      { name: 'Мука', qty: 50, unit: 'г' },
-      { name: 'Сахар', qty: 30, unit: 'г' },
-      { name: 'Сметана', qty: 100, unit: 'г' }
+      { name: 'Творог', qty: 350, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 7 },
+      { name: 'Яйцо', qty: 1, unit: 'шт', category: 'Молочные продукты и яйца', shelf_days: 25 },
+      { name: 'Мука', qty: 50, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 365 },
+      { name: 'Сахар', qty: 30, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 730 },
+      { name: 'Сметана', qty: 100, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 10 }
     ]
   },
   {
@@ -83,13 +83,13 @@ const BUILTIN_RECIPES = [
     name: 'Борщ домашний',
     servings: 4,
     ingredients: [
-      { name: 'Говядина', qty: 400, unit: 'г' },
-      { name: 'Свекла', qty: 200, unit: 'г' },
-      { name: 'Капуста', qty: 300, unit: 'г' },
-      { name: 'Картофель', qty: 300, unit: 'г' },
-      { name: 'Морковь', qty: 100, unit: 'г' },
-      { name: 'Лук', qty: 1, unit: 'шт' },
-      { name: 'Сметана', qty: 100, unit: 'г' }
+      { name: 'Говядина', qty: 400, unit: 'г', category: 'Мясо, птица и рыба', shelf_days: 3 },
+      { name: 'Свекла', qty: 200, unit: 'г', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Капуста', qty: 300, unit: 'г', category: 'Овощи и фрукты', shelf_days: 14 },
+      { name: 'Картофель', qty: 300, unit: 'г', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Морковь', qty: 100, unit: 'г', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Лук', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Сметана', qty: 100, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 10 }
     ]
   },
   {
@@ -97,11 +97,11 @@ const BUILTIN_RECIPES = [
     name: 'Плов с курицей',
     servings: 3,
     ingredients: [
-      { name: 'Курица филе', qty: 450, unit: 'г' },
-      { name: 'Рис', qty: 300, unit: 'г' },
-      { name: 'Морковь', qty: 200, unit: 'г' },
-      { name: 'Лук', qty: 2, unit: 'шт' },
-      { name: 'Чеснок', qty: 1, unit: 'шт' }
+      { name: 'Курица филе', qty: 450, unit: 'г', category: 'Мясо, птица и рыба', shelf_days: 3 },
+      { name: 'Рис', qty: 300, unit: 'г', category: 'Бакалея, крупы и макароны', shelf_days: 365 },
+      { name: 'Морковь', qty: 200, unit: 'г', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Лук', qty: 2, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 21 },
+      { name: 'Чеснок', qty: 1, unit: 'шт', category: 'Овощи и фрукты', shelf_days: 30 }
     ]
   },
   {
@@ -109,9 +109,9 @@ const BUILTIN_RECIPES = [
     name: 'Омлет с молоком',
     servings: 2,
     ingredients: [
-      { name: 'Яйца', qty: 4, unit: 'шт' },
-      { name: 'Молоко', qty: 100, unit: 'мл' },
-      { name: 'Масло сливочное', qty: 15, unit: 'г' }
+      { name: 'Яйца', qty: 4, unit: 'шт', category: 'Молочные продукты и яйца', shelf_days: 25 },
+      { name: 'Молоко', qty: 100, unit: 'мл', category: 'Молочные продукты и яйца', shelf_days: 5 },
+      { name: 'Масло сливочное', qty: 15, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 20 }
     ]
   },
   {
@@ -119,11 +119,11 @@ const BUILTIN_RECIPES = [
     name: 'Салат Цезарь с курицей',
     servings: 2,
     ingredients: [
-      { name: 'Курица филе', qty: 250, unit: 'г' },
-      { name: 'Салат листовой', qty: 150, unit: 'г' },
-      { name: 'Помидоры черри', qty: 150, unit: 'г' },
-      { name: 'Сыр Пармезан', qty: 50, unit: 'г' },
-      { name: 'Хлеб', qty: 100, unit: 'г' }
+      { name: 'Курица филе', qty: 250, unit: 'г', category: 'Мясо, птица и рыба', shelf_days: 3 },
+      { name: 'Салат листовой', qty: 150, unit: 'г', category: 'Овощи и фрукты', shelf_days: 4 },
+      { name: 'Помидоры черри', qty: 150, unit: 'г', category: 'Овощи и фрукты', shelf_days: 5 },
+      { name: 'Сыр Пармезан', qty: 50, unit: 'г', category: 'Молочные продукты и яйца', shelf_days: 30 },
+      { name: 'Хлеб', qty: 100, unit: 'г', category: 'Хлеб и выпечка', shelf_days: 4 }
     ]
   }
 ];
@@ -149,7 +149,6 @@ function formatSmartQty(val, baseUnit) {
 async function resolveRecipeForDish(dishName, requestedServings = 2) {
   const q = dishName.trim().toLowerCase();
 
-  // 1. Первично ищем в личной вкладке «Рецепты»
   const userRec = (state.recipes || []).find(
     r => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase())
   );
@@ -162,7 +161,6 @@ async function resolveRecipeForDish(dishName, requestedServings = 2) {
     };
   }
 
-  // 2. Ищем во встроенном быстром справочнике
   const builtIn = BUILTIN_RECIPES.find(r => r.keys.some(k => q.includes(k)));
   if (builtIn) {
     return {
@@ -173,7 +171,6 @@ async function resolveRecipeForDish(dishName, requestedServings = 2) {
     };
   }
 
-  // 3. ИИ-поиск через Supabase Edge Function (find-recipe)
   const { data, error } = await sb.functions.invoke('find-recipe', {
     body: { dishName: dishName.trim(), servings: requestedServings }
   });
@@ -181,11 +178,10 @@ async function resolveRecipeForDish(dishName, requestedServings = 2) {
   if (error) {
     throw new Error('Supabase Function error: ' + error.message);
   }
-   if (data?.error) {
+  if (data?.error) {
     const msg = typeof data.error === 'object' ? JSON.stringify(data.error) : data.error;
     throw new Error('AI error: ' + msg);
   }
-
 
   if (data && Array.isArray(data.ingredients) && data.ingredients.length > 0) {
     const cleanRec = {
@@ -323,6 +319,7 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
   return report;
 }
 
+function renderRecipesWorkspace() {
   const recipes = (state.recipes || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
   const cardContent = `
