@@ -26,7 +26,6 @@ const SVG = {
   gift: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>`,
   med: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`,
   star: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
-
   check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
   google: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>`
 };
@@ -34,7 +33,6 @@ const SVG = {
 const DOW_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 const MONTH_NAMES = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
-// Категории как в магазине (в порядке обхода торгового зала)
 const SHOP_CATEGORIES = [
   'Овощи и фрукты',
   'Молочные продукты и яйца',
@@ -48,21 +46,20 @@ const SHOP_CATEGORIES = [
   'Хозтовары и прочее'
 ];
 
-// База данных продуктов для автоопределения категории, срока годности (дней) и типа ячейки
 const PRODUCT_DB = [
   { keys: ['молоко', 'кефир', 'ряженка', 'сливки'], cat: 'Молочные продукты и яйца', days: 5, icon: 'fridge', unit: 'мл' },
   { keys: ['творог', 'сметана', 'йогурт'], cat: 'Молочные продукты и яйца', days: 7, icon: 'fridge', unit: 'г' },
-  { keys: ['сыр', 'моцарелла', 'пармезан', 'масло сливочное'], cat: 'Молочные продукты и яйца', days: 14, icon: 'fridge', unit: 'г' },
+  { keys: ['сыр', 'моцарелла', 'пармезан', 'маскарпоне', 'масло сливочное'], cat: 'Молочные продукты и яйца', days: 14, icon: 'fridge', unit: 'г' },
   { keys: ['яйцо', 'яйца'], cat: 'Молочные продукты и яйца', days: 25, icon: 'fridge', unit: 'шт' },
-  { keys: ['помидор', 'огурец', 'огурцы', 'перец', 'салат', 'зелень', 'укроп', 'петрушка'], cat: 'Овощи и фрукты', days: 5, icon: 'fridge', unit: 'г' },
+  { keys: ['помидор', 'огурец', 'огурцы', 'перец', 'салат', 'зелень', 'укроп', 'петрушка', 'авокадо'], cat: 'Овощи и фрукты', days: 5, icon: 'fridge', unit: 'г' },
   { keys: ['банан', 'яблоко', 'яблоки', 'груша', 'апельсин', 'мандарин', 'лимон'], cat: 'Овощи и фрукты', days: 7, icon: 'fridge', unit: 'кг' },
-  { keys: ['картофель', 'картошка', 'морковь', 'лук', 'чеснок', 'капуста'], cat: 'Овощи и фрукты', days: 21, icon: 'pantry', unit: 'кг' },
-  { keys: ['курица', 'филе', 'индейка', 'говядина', 'свинина', 'фарш'], cat: 'Мясо, птица и рыба', days: 3, icon: 'fridge', unit: 'г' },
+  { keys: ['картофель', 'картошка', 'морковь', 'лук', 'чеснок', 'капуста', 'свекла'], cat: 'Овощи и фрукты', days: 21, icon: 'pantry', unit: 'кг' },
+  { keys: ['курица', 'филе', 'индейка', 'говядина', 'свинина', 'фарш', 'бекон'], cat: 'Мясо, птица и рыба', days: 3, icon: 'fridge', unit: 'г' },
   { keys: ['рыба', 'лосось', 'семга', 'форель', 'треска', 'креветки'], cat: 'Заморозка', days: 60, icon: 'freezer', unit: 'г' },
   { keys: ['пельмени', 'вареники', 'мороженое', 'ягоды замороженные'], cat: 'Заморозка', days: 90, icon: 'freezer', unit: 'г' },
   { keys: ['хлеб', 'батон', 'булка', 'лаваш'], cat: 'Хлеб и выпечка', days: 4, icon: 'pantry', unit: 'шт' },
-  { keys: ['гречка', 'рис', 'овсянка', 'макароны', 'спагетти', 'мука', 'сахар', 'соль'], cat: 'Бакалея, крупы и макароны', days: 365, icon: 'pantry', unit: 'г' },
-  { keys: ['гранола', 'мюсли', 'хлопья', 'шоколад', 'печенье', 'конфеты', 'мед'], cat: 'Сладости и снеки', days: 180, icon: 'sweets', unit: 'г' },
+  { keys: ['гречка', 'рис', 'овсянка', 'макароны', 'спагетти', 'мука', 'сахар', 'соль', 'листы для лазаньи', 'нори'], cat: 'Бакалея, крупы и макароны', days: 365, icon: 'pantry', unit: 'г' },
+  { keys: ['гранола', 'мюсли', 'хлопья', 'шоколад', 'печенье', 'конфеты', 'мед', 'какао'], cat: 'Сладости и снеки', days: 180, icon: 'sweets', unit: 'г' },
   { keys: ['вода', 'сок', 'кола', 'лимонад', 'чай', 'кофе'], cat: 'Напитки и бар', days: 180, icon: 'bar', unit: 'мл' },
   { keys: ['виски', 'вино', 'пиво', 'апероль', 'джин', 'ром'], cat: 'Напитки и бар', days: 730, icon: 'bar', unit: 'мл' },
   { keys: ['кетчуп', 'майонез', 'соевый соус', 'масло растительное', 'оливковое'], cat: 'Соусы и консервы', days: 90, icon: 'fridge', unit: 'мл' },
@@ -167,10 +164,9 @@ const state = {
   notifExpanded: false,
   modal: null,
   expiryMode: 'direct',
-  newStorageIcon: 'fridge'
-    newListIcon: 'bag',
-  newListDisplay: 'icon',
-
+  newStorageIcon: 'fridge',
+  newListIcon: 'bag',
+  newListDisplay: 'icon'
 };
 
 function saveLocalPrefs() {
@@ -243,7 +239,7 @@ async function ensureAndLoadFamily() {
 async function fetchFamilyData() {
   if (!state.familyId) return;
 
-    const [stRes, itRes, mlRes, slRes, siRes, recRes] = await Promise.all([
+  const [stRes, itRes, mlRes, slRes, siRes, recRes] = await Promise.all([
     sb.from('storages').select('*').eq('family_id', state.familyId).order('sort_order', { ascending: true }),
     sb.from('items').select('*').eq('family_id', state.familyId),
     sb.from('day_meals').select('*').eq('family_id', state.familyId),
@@ -251,7 +247,6 @@ async function fetchFamilyData() {
     sb.from('shopping_items').select('*').eq('family_id', state.familyId),
     sb.from('recipes').select('*').eq('family_id', state.familyId)
   ]);
-
 
   state.storages = stRes.data || [];
   if (state.storages.length && !state.storages.some(s => s.id === state.selectedStorage)) {
@@ -274,11 +269,10 @@ async function fetchFamilyData() {
   });
   state.meals = mealsMap;
 
-  // Списки покупок: если у семьи ещё нет Базового списка — создаём его автоматически
   let lists = slRes.data || [];
   if (lists.length === 0) {
     const baseId = `${state.familyId.slice(0, 8)}-base`;
-    const baseList = { id: baseId, family_id: state.familyId, name: 'Базовый список', is_default: true, sort_order: 999 };
+    const baseList = { id: baseId, family_id: state.familyId, name: 'Базовый список', icon: 'bag', display_mode: 'icon', is_default: true, sort_order: 999 };
     await sb.from('shopping_lists').insert(baseList);
     lists = [baseList];
   }
@@ -300,6 +294,7 @@ async function fetchFamilyData() {
     skipStorage: !!row.skip_storage,
     checked: !!row.checked
   }));
+
   state.recipes = recRes.data || [];
 
   if (typeof checkAndSendScheduledPush === 'function') checkAndSendScheduledPush();
@@ -329,11 +324,10 @@ function subscribeRealtime() {
       await fetchFamilyData();
       if (typeof render === 'function') render(true);
     })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes', filter: `family_id=eq.${state.familyId}` }, async () => {
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes', filter: `family_id=eq.${state.familyId}` }, async () => {
       await fetchFamilyData();
       if (typeof render === 'function') render(true);
     })
-
     .subscribe();
 }
 
@@ -358,7 +352,7 @@ async function createNewFamilyGroup() {
   ];
   await sb.from('storages').insert(defaultStorages);
 
-  const baseShopList = { id: `${prefix}-base`, family_id: fam.id, name: 'Базовый список', is_default: true, sort_order: 999 };
+  const baseShopList = { id: `${prefix}-base`, family_id: fam.id, name: 'Базовый список', icon: 'bag', display_mode: 'icon', is_default: true, sort_order: 999 };
   await sb.from('shopping_lists').insert(baseShopList);
 
   state.familyId = fam.id;
