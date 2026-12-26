@@ -791,14 +791,16 @@ input[type="date"] {
 
 .list-rail-btn {
   writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  max-height: 115px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-  padding: 12px 0;
+  transform: none !important;
+  height: auto !important;
+  min-height: 92px;
+  max-height: 130px;
+  padding: 14px 0 !important;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
 }
+
 
 .split-card {
   background: var(--pill-bg);
