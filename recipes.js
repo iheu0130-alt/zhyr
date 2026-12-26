@@ -1,5 +1,18 @@
-// База популярных рецептов (на 2 порции) для мгновенного распознавания, если блюда ещё нет во вкладке «Рецепты»
 const BUILTIN_RECIPES = [
+  {
+    keys: ['суши', 'роллы', 'филадельфия'],
+    name: 'Суши / Роллы домашние',
+    servings: 2,
+    ingredients: [
+      { name: 'Рис для суши', qty: 250, unit: 'г' },
+      { name: 'Листы нори', qty: 4, unit: 'шт' },
+      { name: 'Лосось слабосолёный', qty: 200, unit: 'г' },
+      { name: 'Сыр творожный', qty: 150, unit: 'г' },
+      { name: 'Огурец', qty: 1, unit: 'шт' },
+      { name: 'Авокадо', qty: 1, unit: 'шт' },
+      { name: 'Соевый соус', qty: 50, unit: 'мл' }
+    ]
+  },
   {
     keys: ['лазанья', 'лазанью'],
     name: 'Лазанья болоньезе',
@@ -12,6 +25,20 @@ const BUILTIN_RECIPES = [
       { name: 'Молоко', qty: 250, unit: 'мл' },
       { name: 'Масло сливочное', qty: 30, unit: 'г' },
       { name: 'Лук репчатый', qty: 1, unit: 'шт' }
+    ]
+  },
+  {
+    keys: ['болоньезе', 'паста болоньезе', 'спагетти болоньезе'],
+    name: 'Паста Болоньезе',
+    servings: 2,
+    ingredients: [
+      { name: 'Спагетти', qty: 200, unit: 'г' },
+      { name: 'Фарш мясной', qty: 250, unit: 'г' },
+      { name: 'Помидоры в собственном соку', qty: 200, unit: 'г' },
+      { name: 'Лук репчатый', qty: 1, unit: 'шт' },
+      { name: 'Морковь', qty: 100, unit: 'г' },
+      { name: 'Чеснок', qty: 1, unit: 'шт' },
+      { name: 'Сыр Пармезан', qty: 40, unit: 'г' }
     ]
   },
   {
@@ -49,18 +76,6 @@ const BUILTIN_RECIPES = [
       { name: 'Мука', qty: 50, unit: 'г' },
       { name: 'Сахар', qty: 30, unit: 'г' },
       { name: 'Сметана', qty: 100, unit: 'г' }
-    ]
-  },
-  {
-    keys: ['блины', 'блинчики'],
-    name: 'Блины на молоке',
-    servings: 3,
-    ingredients: [
-      { name: 'Молоко', qty: 500, unit: 'мл' },
-      { name: 'Яйца', qty: 2, unit: 'шт' },
-      { name: 'Мука', qty: 200, unit: 'г' },
-      { name: 'Сахар', qty: 30, unit: 'г' },
-      { name: 'Масло растительное', qty: 30, unit: 'мл' }
     ]
   },
   {
@@ -110,73 +125,8 @@ const BUILTIN_RECIPES = [
       { name: 'Сыр Пармезан', qty: 50, unit: 'г' },
       { name: 'Хлеб', qty: 100, unit: 'г' }
     ]
-  },
-  {
-    keys: ['оливье'],
-    name: 'Салат Оливье',
-    servings: 4,
-    ingredients: [
-      { name: 'Картофель', qty: 300, unit: 'г' },
-      { name: 'Морковь', qty: 150, unit: 'г' },
-      { name: 'Яйца', qty: 4, unit: 'шт' },
-      { name: 'Колбаса варёная', qty: 250, unit: 'г' },
-      { name: 'Огурцы маринованные', qty: 150, unit: 'г' },
-      { name: 'Горошек консервированный', qty: 200, unit: 'г' },
-      { name: 'Майонез', qty: 100, unit: 'г' }
-    ]
-  },
-  {
-    keys: ['шарлотка', 'шарлотку'],
-    name: 'Яблочная шарлотка',
-    servings: 4,
-    ingredients: [
-      { name: 'Яблоки', qty: 400, unit: 'г' },
-      { name: 'Яйца', qty: 3, unit: 'шт' },
-      { name: 'Сахар', qty: 150, unit: 'г' },
-      { name: 'Мука', qty: 150, unit: 'г' }
-    ]
   }
 ];
-
-const RU_TO_EN_DISHES = {
-  'тирамису': 'Tiramisu',
-  'чизкейк': 'Cheesecake',
-  'брауни': 'Brownie',
-  'панкейки': 'Pancakes',
-  'вафли': 'Waffles',
-  'бургер': 'Burger',
-  'тако': 'Taco',
-  'буррито': 'Burrito',
-  'гуляш': 'Goulash',
-  'шакшука': 'Shakshuka',
-  'хумус': 'Hummus',
-  'фалафель': 'Falafel',
-  'рамен': 'Ramen',
-  'том ям': 'Tom Yum',
-  'болоньезе': 'Bolognese',
-  'ризотто': 'Risotto',
-  'рагу': 'Stew',
-  'стейк': 'Steak',
-  'лосось': 'Salmon',
-  'креветки': 'Prawns'
-};
-
-const EN_TO_RU_ING = {
-  'milk': 'Молоко', 'sugar': 'Сахар', 'flour': 'Мука', 'butter': 'Масло сливочное',
-  'egg': 'Яйцо', 'eggs': 'Яйца', 'salt': 'Соль', 'pepper': 'Перец',
-  'chicken': 'Курица', 'beef': 'Говядина', 'pork': 'Свинина', 'salmon': 'Лосось',
-  'garlic': 'Чеснок', 'onion': 'Лук', 'tomato': 'Помидор', 'tomatoes': 'Помидоры',
-  'potato': 'Картофель', 'potatoes': 'Картофель', 'carrot': 'Морковь', 'carrots': 'Морковь',
-  'cheese': 'Сыр', 'parmesan': 'Сыр Пармезан', 'mozzarella': 'Сыр Моцарелла',
-  'mascarpone': 'Сыр Маскарпоне', 'cream': 'Сливки', 'heavy cream': 'Сливки',
-  'coffee': 'Кофе', 'cocoa': 'Какао', 'chocolate': 'Шоколад', 'rice': 'Рис',
-  'pasta': 'Макароны', 'spaghetti': 'Спагетти', 'olive oil': 'Оливковое масло'
-};
-
-function translateIngToRu(enName) {
-  const low = enName.toLowerCase().trim();
-  return EN_TO_RU_ING[low] || enName;
-}
 
 function normalizeQtyUnit(qty, unit) {
   const num = parseFloat(String(qty).replace(',', '.')) || 0;
@@ -229,10 +179,10 @@ async function resolveRecipeForDish(dishName, requestedServings = 2) {
   });
 
   if (error) {
-    throw new Error('Ошибка вызова ИИ-функции: ' + error.message);
+    throw new Error('Supabase Function error: ' + error.message);
   }
   if (data?.error) {
-    throw new Error('Ошибка внутри ИИ-функции: ' + data.error);
+    throw new Error('AI error: ' + data.error);
   }
 
   if (data && Array.isArray(data.ingredients) && data.ingredients.length > 0) {
@@ -255,59 +205,13 @@ async function resolveRecipeForDish(dishName, requestedServings = 2) {
     };
   }
 
-  return null;
+  throw new Error('Пустой ответ от ИИ: ' + JSON.stringify(data));
 }
 
-
-async function resolveRecipeForDish(dishName) {
-  const q = dishName.trim().toLowerCase();
-
-  // 1. Первично ищем в личных рецептах семьи
-  const userRec = (state.recipes || []).find(r => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase()));
-  if (userRec && userRec.ingredients && userRec.ingredients.length > 0) {
-    return { source: 'ваших рецептов', name: userRec.name, servings: Number(userRec.servings || 2), ingredients: userRec.ingredients };
-  }
-
-  // 2. Ищем во встроенной базе блюд
-  const builtIn = BUILTIN_RECIPES.find(r => r.keys.some(k => q.includes(k)));
-  if (builtIn) {
-    return { source: 'базы рецептов', name: builtIn.name, servings: builtIn.servings, ingredients: builtIn.ingredients };
-  }
-
-  // 3. Пробуем найти в открытой базе рецептов в интернете (TheMealDB)
-  try {
-    const url = 'https://' + 'themealdb.com' + '/api/json/v1/1/search.php?s=' + encodeURIComponent(dishName.trim());
-    const resp = await fetch(url);
-    const data = await resp.json();
-    if (data && data.meals && data.meals[0]) {
-      const meal = data.meals[0];
-      const ings = [];
-      for (let i = 1; i <= 20; i++) {
-        const ingName = (meal[`strIngredient${i}`] || '').trim();
-        const measure = (meal[`strMeasure${i}`] || '').trim();
-        if (ingName) {
-          const numMatch = measure.match(/(\d+(\.\d+)?)/);
-          const qty = numMatch ? Number(numMatch[1]) : 1;
-          const unit = measure.toLowerCase().includes('ml') ? 'мл' : (measure.toLowerCase().includes('g') ? 'г' : 'шт');
-          ings.push({ name: ingName, qty, unit });
-        }
-      }
-      if (ings.length > 0) {
-        return { source: 'интернета', name: meal.strMeal, servings: 2, ingredients: ings };
-      }
-    }
-  } catch (e) {
-    // Если нет связи с внешним API — игнорируем
-  }
-
-  return null;
-}
-
-// Главный алгоритм Режима 2: анализ рецепта + сверка со схронами (с учётом сроков годности) + добавление в Базовый список
 async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
   const recipe = await resolveRecipeForDish(dishName, targetServings);
   if (!recipe) {
-    return `Блюдо «${dishName}» добавлено в календарь. Рецепт не найден автоматически — вы можете завести его во вкладке «Рецепты».`;
+    return `Блюдо «${dishName}» добавлено в календарь.`;
   }
 
   const ratio = targetServings / (recipe.servings || 2);
@@ -315,31 +219,27 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
   if (!baseList) return 'Ошибка: не найден базовый список покупок.';
 
   const addedToShop = [];
-  const coveredByStorage = [];
   const expiredSkipped = [];
 
   for (const ing of recipe.ingredients) {
     const neededNorm = normalizeQtyUnit(ing.qty * ratio, ing.unit);
     const ingLow = ing.name.toLowerCase().trim();
 
-    // Ищем подходящий продукт во всех схронах
     let availableValid = 0;
     let hasExpiredOnMealDate = false;
 
     state.items.forEach(stItem => {
       const stLow = stItem.name.toLowerCase().trim();
       if (stLow.includes(ingLow) || ingLow.includes(stLow)) {
-        // Проверяем срок годности на дату запланированной трапезы!
         if (stItem.expiryDate && stItem.expiryDate < mealDateISO) {
           hasExpiredOnMealDate = true;
-          return; // К дате трапезы этот продукт уже испортится — не засчитываем
+          return;
         }
         const stNorm = normalizeQtyUnit(stItem.qty, stItem.unit);
         if (stNorm.baseUnit === neededNorm.baseUnit) {
           availableValid += stNorm.val;
-        } else {
-          // Если единицы разные (например, в рецепте 1 шт, а в схроне 500 г) — считаем что покрыто, если в схроне не пусто
-          if (stNorm.val > 0) availableValid += neededNorm.val;
+        } else if (stNorm.val > 0) {
+          availableValid += neededNorm.val;
         }
       }
     });
@@ -355,7 +255,6 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
       const meta = guessProductMeta(ing.name);
       const targetStId = findDefaultStorageForIcon(meta.icon);
 
-      // Проверяем, нет ли уже такого товара в Базовом списке покупок — если есть, суммируем
       const existingShop = state.shopItems.find(
         si => si.listId === baseList.id && !si.checked && si.name.toLowerCase() === ingLow
       );
@@ -400,24 +299,21 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
       }
 
       addedToShop.push(`${ing.name} (${smart.qty} ${smart.unit})`);
-    } else {
-      coveredByStorage.push(ing.name);
     }
   }
 
   let report = `Рецепт «${recipe.name}» (${targetServings} порц.) проверен по ${recipe.source}.\n`;
   if (addedToShop.length > 0) {
-    report += `\n🛒 Добавлено в Базовый список:\n• ` + addedToShop.join('\n• ');
+    report += `\nДобавлено в Базовый список покупок:\n• ` + addedToShop.join('\n• ');
   } else {
-    report += `\n✅ Все ингредиенты уже есть в схронах и будут свежими к дате готовки!`;
+    report += `\nВсе ингредиенты уже есть в схронах и будут свежими к дате готовки!`;
   }
   if (expiredSkipped.length > 0) {
-    report += `\n\n⚠️ Не учтено из схронов (испортится до ${mealDateISO.split('-').reverse().join('.')}): ${expiredSkipped.join(', ')}`;
+    report += `\n\nНе учтено из схронов (испортится до ${mealDateISO.split('-').reverse().join('.')}): ${expiredSkipped.join(', ')}`;
   }
   return report;
 }
 
-// ОТРИСОВКА ВКЛАДКИ «РЕЦЕПТЫ»
 function renderRecipesWorkspace() {
   const recipes = (state.recipes || []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 
@@ -514,19 +410,9 @@ window.openRecipeModal = (recipeId) => {
   render(true);
 };
 
-window.addRecIng = () => {
-  state.modal.draftIngs.push({ name: '', qty: '100', unit: 'г' });
-  render(true);
-};
-
-window.removeRecIng = (idx) => {
-  state.modal.draftIngs.splice(idx, 1);
-  render(true);
-};
-
-window.updateRecIng = (idx, field, val) => {
-  state.modal.draftIngs[idx][field] = val;
-};
+window.addRecIng = () => { state.modal.draftIngs.push({ name: '', qty: '100', unit: 'г' }); render(true); };
+window.removeRecIng = (idx) => { state.modal.draftIngs.splice(idx, 1); render(true); };
+window.updateRecIng = (idx, field, val) => { state.modal.draftIngs[idx][field] = val; };
 
 window.saveRecipeForm = async (id) => {
   const name = document.getElementById('rec-name').value.trim();
