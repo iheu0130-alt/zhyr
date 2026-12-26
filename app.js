@@ -368,7 +368,7 @@ function render(keepRailScroll = false) {
         ${sideRail}
       </div>
     `;
-   } else {
+  } else {
     const recUI = renderRecipesWorkspace();
     workspaceHTML = `
       <div class="workspace">
@@ -376,7 +376,6 @@ function render(keepRailScroll = false) {
       </div>
     `;
   }
-
 
   root.innerHTML = `
     ${state.notifExpanded ? `<div class="notif-backdrop" onclick="toggleNotif()"></div>` : ''}
@@ -436,6 +435,9 @@ function renderModal() {
 
   const shopModal = renderShoppingModals();
   if (shopModal) return shopModal;
+
+  const recModal = renderRecipeModal();
+  if (recModal) return recModal;
 
   if (state.modal.type === 'settings') {
     return `
@@ -534,7 +536,7 @@ function renderModal() {
     `;
   }
 
-    if (state.modal.type === 'meal') {
+  if (state.modal.type === 'meal') {
     const meal = getDayMeals(state.selectedDay).find(m => m.id === state.modal.mealId);
     return `
       <div class="modal-backdrop" onclick="closeModal(event)">
@@ -572,7 +574,6 @@ function renderModal() {
       </div>
     `;
   }
-
 
   if (state.modal.type === 'product') {
     const it = state.modal.itemId ? state.items.find(i => i.id === state.modal.itemId) : null;
@@ -873,11 +874,7 @@ window.saveMealForm = async (mealId) => {
     state.modal = null;
     await syncDayMealsToCloud(state.selectedDay, meals);
 
-    if (autoShop && lines.length > 0) {
-      if (typeof runMode2RecipeAnalysis !== 'function') {
-        alert('Ошибка: файл recipes.js не загружен. Проверьте его подключение в index.html.');
-        return;
-      }
+    if (autoShop && lines.length > 0 && typeof runMode2RecipeAnalysis === 'function') {
       const reports = [];
       for (const dish of lines) {
         const rep = await runMode2RecipeAnalysis(dish, servings, state.selectedDay);
@@ -890,7 +887,6 @@ window.saveMealForm = async (mealId) => {
     alert('Ошибка автоподбора: ' + (err.message || err));
   }
 };
-
 
 window.removeDish = async (mealId, idx) => {
   const meals = JSON.parse(JSON.stringify(getDayMeals(state.selectedDay)));
