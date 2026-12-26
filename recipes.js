@@ -181,9 +181,11 @@ async function resolveRecipeForDish(dishName, requestedServings = 2) {
   if (error) {
     throw new Error('Supabase Function error: ' + error.message);
   }
-  if (data?.error) {
-    throw new Error('AI error: ' + data.error);
+   if (data?.error) {
+    const msg = typeof data.error === 'object' ? JSON.stringify(data.error) : data.error;
+    throw new Error('AI error: ' + msg);
   }
+
 
   if (data && Array.isArray(data.ingredients) && data.ingredients.length > 0) {
     const cleanRec = {
