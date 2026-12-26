@@ -5,7 +5,7 @@ function findDefaultStorageForIcon(icon) {
 }
 
 function renderShoppingWorkspace() {
-  const curList = state.shopLists.find(l => l.id === state.selectedShopList) || state.shopLists[0] || { name: 'Базовый список' };
+  const curList = state.shopLists.find(l => l.id === state.selectedShopList) || state.shopLists[0] || { id: '', name: 'Базовый список' };
   const listItems = state.shopItems.filter(si => si.listId === curList.id);
   const checkedItems = listItems.filter(si => si.checked);
 
@@ -22,11 +22,11 @@ function renderShoppingWorkspace() {
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
 
-    const cardContent = `
+  const cardContent = `
     <div class="storage-header">
       <div style="display:flex;align-items:center;gap:6px;min-width:0;">
         <div class="storage-title">${curList.name}</div>
-        <button class="icon-btn" style="padding:4px" onclick="openShopListModal('${curList.id}')" title="Настроить вид списка">${SVG.edit}</button>
+        ${curList.id ? `<button class="icon-btn" style="padding:4px" onclick="openShopListModal('${curList.id}')" title="Настроить вид списка">${SVG.edit}</button>` : ''}
       </div>
       ${checkedItems.length > 0 ? `
         <button class="today-pill" style="background:var(--text-main) !important;color:var(--bg-card) !important;" onclick="openDistributeModal()">
@@ -34,7 +34,6 @@ function renderShoppingWorkspace() {
         </button>
       ` : ''}
     </div>
-
     <div class="scroll-area" style="padding:10px 12px">
       ${listItems.length === 0 ? `<div style="text-align:center;color:var(--text-muted);font-size:14px;padding:40px 0">Список покупок пуст</div>` : ''}
       ${orderedCats.map(cat => {
@@ -94,13 +93,84 @@ function renderShoppingWorkspace() {
     </div>
   `;
 
-
-
   return { cardContent, sideRail };
 }
 
 function renderShoppingModals() {
-    if (state.modal.type === 'shopList') {
+  if (!state.modal) return '';
+
+  if (state.modal.type === 'shopItem') {
+    const si = state.modal.itemId ? state.shopItems.find(x => x.id === state.modal.itemId) : null;
+    const defCat = si ? si.category : 'Овощи и фрукты';
+    const defDays = si ? si.defaultShelfDays : 7;
+    const defSkip = si ? si.skipStorage : false;
+    const defTargetSt = si ? si.targetStorageId : (state.storages[state.storages.length - 1]?.id || '');
+
+    return `
+      <div class="modal-backdrop" onclick="closeModal(event)">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+          <div class="modal-head">
+            <div class="modal-title">${si ? 'Редактировать покупку' : 'Добавить в покупки'}</div>
+            <button class="close-btn" onclick="closeModal()">✕</button>
+          </div>
+          <div class="field">
+            <button class="cam-btn" onclick="scanBarcodeOrLabel()">
+              ${SVG.camera}
+              <span>Считать упаковку / штрихкод камерой</span>
+            </button>
+            <input id="cam-file-input" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleCameraPhoto(this, 'product')" />
+            <div id="cam-status" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;text-align:center;"></div>
+          </div>
+          <div class="field">
+            <span class="label">Название товара</span>
+            <input id="si-name" class="input" type="text" value="${si ? si.name : ''}" placeholder="Например: Молоко, Курица, Губки" oninput="autoFillShopMeta(this.value)" />
+          </div>
+          <div class="row-2 field">
+            <div>
+              <span class="label">Категория в магазине</span>
+              <select id="si-cat" class="select">
+                ${SHOP_CATEGORIES.map(c => `<option value="${c}" ${defCat === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="row-2">
+              <div>
+                <span class="label">Кол-во</span>
+                <input id="si-qty" class="input" type="text" value="${si ? si.qty : '1'}" />
+              </div>
+              <div>
+                <span class="label">Ед.</span>
+                <select id="si-unit" class="select">
+                  ${['шт','г','кг','мл','л'].map(u => `<option value="${u}" ${(si ? si.unit : 'шт') === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="row-2 field">
+            <div>
+              <span class="label">Ячейка схрона по умолч.</span>
+              <select id="si-storage" class="select">
+                ${state.storages.map(s => `<option value="${s.id}" ${defTargetSt === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <span class="label">Типовой срок (дней)</span>
+              <input id="si-days" class="input" type="number" min="0" value="${defDays}" />
+            </div>
+          </div>
+          <div class="field" style="display:flex;align-items:center;gap:8px;padding:4px 0;">
+            <input id="si-skip" type="checkbox" ${defSkip ? 'checked' : ''} style="width:18px;height:18px;" />
+            <label for="si-skip" style="font-size:13px;">Не добавлять в схроны после покупки</label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            ${si ? `<button class="danger-btn" onclick="deleteShopItem('${si.id}')">Удалить</button>` : ''}
+            <button class="primary-btn" onclick="saveShopItemForm('${si ? si.id : ''}')">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (state.modal.type === 'shopList') {
     const sl = state.modal.listId ? state.shopLists.find(x => x.id === state.modal.listId) : null;
     const listIcons = ['bag', 'cart', 'home', 'gift', 'med', 'star'];
     return `
@@ -135,27 +205,6 @@ function renderShoppingModals() {
             ${sl && !sl.is_default ? `<button class="danger-btn" onclick="deleteShopList('${sl.id}')">Удалить</button>` : ''}
             <button class="primary-btn" onclick="saveShopListForm('${sl ? sl.id : ''}')">Сохранить</button>
           </div>
-        </div>
-      </div>
-    `;
-  }
-
-       
-          
-
-  if (state.modal.type === 'newShopList') {
-    return `
-      <div class="modal-backdrop" onclick="closeModal(event)">
-        <div class="modal-sheet" onclick="event.stopPropagation()">
-          <div class="modal-head">
-            <div class="modal-title">Новый список покупок</div>
-            <button class="close-btn" onclick="closeModal()">✕</button>
-          </div>
-          <div class="field">
-            <span class="label">Название списка</span>
-            <input id="sl-name" class="input" type="text" placeholder="Например: Дача, Праздник, Аптека" />
-          </div>
-          <button class="primary-btn" onclick="createShopList()">Создать список</button>
         </div>
       </div>
     `;
@@ -270,6 +319,7 @@ window.handleCameraPhoto = async (input, mode) => {
 };
 
 window.selectShopList = (id) => { state.selectedShopList = id; saveLocalPrefs(); render(); };
+
 window.openShopListModal = (listId) => {
   const sl = listId ? state.shopLists.find(x => x.id === listId) : null;
   state.newListIcon = sl?.icon || 'bag';
@@ -278,15 +328,8 @@ window.openShopListModal = (listId) => {
   render(true);
 };
 
-window.setListDisplayMode = (mode) => {
-  state.newListDisplay = mode;
-  render(true);
-};
-
-window.pickListIcon = (ic) => {
-  state.newListIcon = ic;
-  render(true);
-};
+window.setListDisplayMode = (mode) => { state.newListDisplay = mode; render(true); };
+window.pickListIcon = (ic) => { state.newListIcon = ic; render(true); };
 
 window.saveShopListForm = async (id) => {
   const name = document.getElementById('sl-name').value.trim();
@@ -299,14 +342,16 @@ window.saveShopListForm = async (id) => {
     const sl = state.shopLists.find(x => x.id === id);
     if (sl) Object.assign(sl, { name, icon, display_mode });
     render();
-    await sb.from('shopping_lists').update({ name, icon, display_mode }).eq('id', id);
+    const { error } = await sb.from('shopping_lists').update({ name, icon, display_mode }).eq('id', id);
+    if (error) alert('Ошибка обновления списка: ' + error.message);
   } else {
     const newId = 'sl-' + Date.now();
     const newList = { id: newId, family_id: state.familyId, name, icon, display_mode, is_default: false, sort_order: 0 };
     state.shopLists.unshift(newList);
     state.selectedShopList = newId;
     render();
-    await sb.from('shopping_lists').insert(newList);
+    const { error } = await sb.from('shopping_lists').insert(newList);
+    if (error) alert('Ошибка создания списка: ' + error.message);
   }
 };
 
@@ -319,8 +364,10 @@ window.deleteShopList = async (id) => {
   await sb.from('shopping_lists').delete().eq('id', id);
 };
 
-
-window.openShopItemModal = (itemId) => { state.modal = { type: 'shopItem', itemId }; render(true); };
+window.openShopItemModal = (itemId) => {
+  state.modal = { type: 'shopItem', itemId };
+  render(true);
+};
 
 window.autoFillShopMeta = (name) => {
   const meta = guessProductMeta(name);
@@ -356,10 +403,11 @@ window.saveShopItemForm = async (id) => {
     const it = state.shopItems.find(x => x.id === id);
     if (it) Object.assign(it, { name, category, qty, unit, targetStorageId, defaultShelfDays, skipStorage });
     render();
-    await sb.from('shopping_items').update({
+    const { error } = await sb.from('shopping_items').update({
       name, category, qty, unit, target_storage_id: targetStorageId,
       default_shelf_days: defaultShelfDays, skip_storage: skipStorage
     }).eq('id', id);
+    if (error) alert('Ошибка обновления товара: ' + error.message);
   } else {
     const newId = 'si-' + Date.now();
     const curListId = state.selectedShopList || state.shopLists[0]?.id;
@@ -368,11 +416,12 @@ window.saveShopItemForm = async (id) => {
       targetStorageId, defaultShelfDays, skipStorage, checked: false
     });
     render();
-    await sb.from('shopping_items').insert({
+    const { error } = await sb.from('shopping_items').insert({
       id: newId, family_id: state.familyId, list_id: curListId,
       name, category, qty, unit, target_storage_id: targetStorageId,
       default_shelf_days: defaultShelfDays, skip_storage: skipStorage, checked: false
     });
+    if (error) alert('Ошибка добавления товара: ' + error.message);
   }
 };
 
