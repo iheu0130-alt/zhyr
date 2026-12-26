@@ -255,6 +255,15 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
     if (deficit > 0.01) {
       const smart = formatSmartQty(deficit, neededNorm.baseUnit);
       const meta = guessProductMeta(ing.name);
+      const finalCategory = (ing.category && SHOP_CATEGORIES.includes(ing.category)) ? ing.category : meta.category;
+      const finalShelfDays = (ing.shelf_days !== undefined && ing.shelf_days !== null) ? Number(ing.shelf_days) : meta.days;
+      const targetStId = findDefaultStorageForIcon(
+        finalCategory === 'Заморозка' ? 'freezer' :
+        finalCategory === 'Бакалея, крупы и макароны' ? 'pantry' :
+        finalCategory === 'Сладости и снеки' ? 'sweets' :
+        finalCategory === 'Напитки и бар' ? 'bar' : meta.icon
+      );
+
       const targetStId = findDefaultStorageForIcon(meta.icon);
 
       const existingShop = state.shopItems.find(
@@ -276,11 +285,11 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
           id: newId,
           listId: baseList.id,
           name: ing.name,
-          category: meta.category,
+          category: finalCategory,
           qty: smart.qty,
           unit: smart.unit,
           targetStorageId: targetStId,
-          defaultShelfDays: meta.days,
+          defaultShelfDays: finalShelfDays,
           skipStorage: false,
           checked: false
         };
@@ -290,11 +299,11 @@ async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
           family_id: state.familyId,
           list_id: baseList.id,
           name: ing.name,
-          category: meta.category,
+          category: finalCategory,
           qty: smart.qty,
           unit: smart.unit,
           target_storage_id: targetStId,
-          default_shelf_days: meta.days,
+          default_shelf_days: finalShelfDays,
           skip_storage: false,
           checked: false
         });
