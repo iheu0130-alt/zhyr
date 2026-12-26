@@ -832,4 +832,8 @@ input[type="date"] {
   cursor: pointer;
   width: 100%;
 }
+.list-rail-btn span {
+  display: inline-block;
+  transform: rotate(180deg);
+}
 
