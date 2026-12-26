@@ -836,4 +836,8 @@ input[type="date"] {
   display: inline-block;
   transform: rotate(180deg);
 }
+/* Аккуратный отступ для нижней кнопки внутри скруглённой карточки */
+.storage-footer {
+  padding: 10px 16px 18px !important;
+}
 
