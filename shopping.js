@@ -22,15 +22,19 @@ function renderShoppingWorkspace() {
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
   });
 
-  const cardContent = `
+    const cardContent = `
     <div class="storage-header">
-      <div class="storage-title">${curList.name}</div>
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <div class="storage-title">${curList.name}</div>
+        <button class="icon-btn" style="padding:4px" onclick="openShopListModal('${curList.id}')" title="Настроить вид списка">${SVG.edit}</button>
+      </div>
       ${checkedItems.length > 0 ? `
         <button class="today-pill" style="background:var(--text-main) !important;color:var(--bg-card) !important;" onclick="openDistributeModal()">
           В схроны (${checkedItems.length})
         </button>
       ` : ''}
     </div>
+
     <div class="scroll-area" style="padding:10px 12px">
       ${listItems.length === 0 ? `<div style="text-align:center;color:var(--text-muted);font-size:14px;padding:40px 0">Список покупок пуст</div>` : ''}
       ${orderedCats.map(cat => {
@@ -75,91 +79,68 @@ function renderShoppingWorkspace() {
   const sideRail = `
     <div class="side-rail-wrap">
       <div class="side-rail storage-rail">
-        <button class="rail-btn" onclick="openNewShopListModal()" title="Новый список покупок">${SVG.plusBox}</button>
-        ${state.shopLists.map(sl => `
-          <button class="rail-btn list-rail-btn ${sl.id === curList.id ? 'active' : ''}"
-                  onclick="selectShopList('${sl.id}')" title="${sl.name}">
-            ${sl.name}
-          </button>
-        `).join('')}
+        <button class="rail-btn" onclick="openShopListModal(null)" title="Новый список покупок">${SVG.plusBox}</button>
+        ${state.shopLists.map(sl => {
+          const isText = sl.display_mode === 'text';
+          const iconSvg = SVG[sl.icon || 'bag'] || SVG.bag;
+          return `
+            <button class="rail-btn ${isText ? 'list-rail-btn' : ''} ${sl.id === curList.id ? 'active' : ''}"
+                    onclick="selectShopList('${sl.id}')" title="${sl.name}">
+              ${isText ? sl.name : iconSvg}
+            </button>
+          `;
+        }).join('')}
       </div>
     </div>
   `;
+
 
   return { cardContent, sideRail };
 }
 
 function renderShoppingModals() {
-  if (state.modal.type === 'shopItem') {
-    const si = state.modal.itemId ? state.shopItems.find(x => x.id === state.modal.itemId) : null;
-    const defCat = si ? si.category : 'Овощи и фрукты';
-    const defDays = si ? si.defaultShelfDays : 7;
-    const defSkip = si ? si.skipStorage : false;
-    const defTargetSt = si ? si.targetStorageId : (state.storages[state.storages.length - 1]?.id || '');
-
+    if (state.modal.type === 'shopList') {
+    const sl = state.modal.listId ? state.shopLists.find(x => x.id === state.modal.listId) : null;
+    const listIcons = ['bag', 'cart', 'home', 'gift', 'med', 'star'];
     return `
       <div class="modal-backdrop" onclick="closeModal(event)">
         <div class="modal-sheet" onclick="event.stopPropagation()">
           <div class="modal-head">
-            <div class="modal-title">${si ? 'Редактировать покупку' : 'Добавить в покупки'}</div>
+            <div class="modal-title">${sl ? 'Настройки списка' : 'Новый список покупок'}</div>
             <button class="close-btn" onclick="closeModal()">✕</button>
           </div>
           <div class="field">
-            <button class="cam-btn" onclick="scanBarcodeOrLabel()">
-              ${SVG.camera}
-              <span>Считать упаковку / штрихкод камерой</span>
-            </button>
-            <input id="cam-file-input" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleCameraPhoto(this, 'product')" />
-            <div id="cam-status" style="font-size:11.5px;color:var(--text-muted);margin-top:4px;text-align:center;"></div>
+            <span class="label">Название списка</span>
+            <input id="sl-name" class="input" type="text" value="${sl ? sl.name : ''}" placeholder="Например: Дача, Праздник, Аптека" />
           </div>
           <div class="field">
-            <span class="label">Название товара</span>
-            <input id="si-name" class="input" type="text" value="${si ? si.name : ''}" placeholder="Например: Молоко, Курица, Губки" oninput="autoFillShopMeta(this.value)" />
-          </div>
-          <div class="row-2 field">
-            <div>
-              <span class="label">Категория в магазине</span>
-              <select id="si-cat" class="select">
-                ${SHOP_CATEGORIES.map(c => `<option value="${c}" ${defCat === c ? 'selected' : ''}>${c}</option>`).join('')}
-              </select>
+            <span class="label">Отображение на боковой панели</span>
+            <div class="seg-control">
+              <button class="seg-btn ${state.newListDisplay === 'icon' ? 'active' : ''}" onclick="setListDisplayMode('icon')">Пиктограмма</button>
+              <button class="seg-btn ${state.newListDisplay === 'text' ? 'active' : ''}" onclick="setListDisplayMode('text')">Подпись списка</button>
             </div>
-            <div class="row-2">
-              <div>
-                <span class="label">Кол-во</span>
-                <input id="si-qty" class="input" type="text" value="${si ? si.qty : '1'}" />
-              </div>
-              <div>
-                <span class="label">Ед.</span>
-                <select id="si-unit" class="select">
-                  ${['шт','г','кг','мл','л'].map(u => `<option value="${u}" ${(si ? si.unit : 'шт') === u ? 'selected' : ''}>${u}</option>`).join('')}
-                </select>
+          </div>
+          ${state.newListDisplay === 'icon' ? `
+            <div class="field">
+              <span class="label">Выберите пиктограмму</span>
+              <div class="icon-picker" style="grid-template-columns:repeat(6,1fr);">
+                ${listIcons.map(ic => `
+                  <button class="icon-opt ${state.newListIcon === ic ? 'active' : ''}" onclick="pickListIcon('${ic}')">${SVG[ic]}</button>
+                `).join('')}
               </div>
             </div>
-          </div>
-          <div class="row-2 field">
-            <div>
-              <span class="label">Ячейка схрона по умолч.</span>
-              <select id="si-storage" class="select">
-                ${state.storages.map(s => `<option value="${s.id}" ${defTargetSt === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <span class="label">Типовой срок (дней)</span>
-              <input id="si-days" class="input" type="number" min="0" value="${defDays}" />
-            </div>
-          </div>
-          <div class="field" style="display:flex;align-items:center;gap:8px;padding:4px 0;">
-            <input id="si-skip" type="checkbox" ${defSkip ? 'checked' : ''} style="width:18px;height:18px;" />
-            <label for="si-skip" style="font-size:13px;">Не добавлять в схроны после покупки</label>
-          </div>
+          ` : ''}
           <div style="display:flex;gap:8px;margin-top:8px;">
-            ${si ? `<button class="danger-btn" onclick="deleteShopItem('${si.id}')">Удалить</button>` : ''}
-            <button class="primary-btn" onclick="saveShopItemForm('${si ? si.id : ''}')">Сохранить</button>
+            ${sl && !sl.is_default ? `<button class="danger-btn" onclick="deleteShopList('${sl.id}')">Удалить</button>` : ''}
+            <button class="primary-btn" onclick="saveShopListForm('${sl ? sl.id : ''}')">Сохранить</button>
           </div>
         </div>
       </div>
     `;
   }
+
+       
+          
 
   if (state.modal.type === 'newShopList') {
     return `
@@ -288,19 +269,55 @@ window.handleCameraPhoto = async (input, mode) => {
 };
 
 window.selectShopList = (id) => { state.selectedShopList = id; saveLocalPrefs(); render(); };
-window.openNewShopListModal = () => { state.modal = { type: 'newShopList' }; render(true); };
+window.openShopListModal = (listId) => {
+  const sl = listId ? state.shopLists.find(x => x.id === listId) : null;
+  state.newListIcon = sl?.icon || 'bag';
+  state.newListDisplay = sl?.display_mode || 'icon';
+  state.modal = { type: 'shopList', listId };
+  render(true);
+};
 
-window.createShopList = async () => {
+window.setListDisplayMode = (mode) => {
+  state.newListDisplay = mode;
+  render(true);
+};
+
+window.pickListIcon = (ic) => {
+  state.newListIcon = ic;
+  render(true);
+};
+
+window.saveShopListForm = async (id) => {
   const name = document.getElementById('sl-name').value.trim();
   if (!name) return;
-  const id = 'sl-' + Date.now();
-  const newList = { id, family_id: state.familyId, name, is_default: false, sort_order: 0 };
-  state.shopLists.unshift(newList);
-  state.selectedShopList = id;
+  const icon = state.newListIcon || 'bag';
+  const display_mode = state.newListDisplay || 'icon';
+  state.modal = null;
+
+  if (id) {
+    const sl = state.shopLists.find(x => x.id === id);
+    if (sl) Object.assign(sl, { name, icon, display_mode });
+    render();
+    await sb.from('shopping_lists').update({ name, icon, display_mode }).eq('id', id);
+  } else {
+    const newId = 'sl-' + Date.now();
+    const newList = { id: newId, family_id: state.familyId, name, icon, display_mode, is_default: false, sort_order: 0 };
+    state.shopLists.unshift(newList);
+    state.selectedShopList = newId;
+    render();
+    await sb.from('shopping_lists').insert(newList);
+  }
+};
+
+window.deleteShopList = async (id) => {
+  state.shopLists = state.shopLists.filter(x => x.id !== id);
+  state.shopItems = state.shopItems.filter(x => x.listId !== id);
+  state.selectedShopList = state.shopLists[state.shopLists.length - 1]?.id || '';
   state.modal = null;
   render();
-  await sb.from('shopping_lists').insert(newList);
+  await sb.from('shopping_lists').delete().eq('id', id);
 };
+
 
 window.openShopItemModal = (itemId) => { state.modal = { type: 'shopItem', itemId }; render(true); };
 
