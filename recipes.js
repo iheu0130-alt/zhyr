@@ -196,55 +196,68 @@ function formatSmartQty(val, baseUnit) {
   return { qty: String(Math.ceil(val * 10) / 10), unit: baseUnit };
 }
 
-async function resolveRecipeForDish(dishName) {
+async function resolveRecipeForDish(dishName, requestedServings = 2) {
   const q = dishName.trim().toLowerCase();
 
-  // 1. Первично ищем в личных рецептах семьи (вкладка «Рецепты»)
-  const userRec = (state.recipes || []).find(r => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase()));
+  // 1. Первично ищем в личной вкладке «Рецепты»
+  const userRec = (state.recipes || []).find(
+    r => r.name.toLowerCase().includes(q) || q.includes(r.name.toLowerCase())
+  );
   if (userRec && userRec.ingredients && userRec.ingredients.length > 0) {
-    return { source: 'ваших рецептов', name: userRec.name, servings: Number(userRec.servings || 2), ingredients: userRec.ingredients };
+    return {
+      source: 'ваших рецептов',
+      name: userRec.name,
+      servings: Number(userRec.servings || 2),
+      ingredients: userRec.ingredients
+    };
   }
 
-  // 2. Ищем во встроенной базе блюд
+  // 2. Ищем во встроенном быстром справочнике
   const builtIn = BUILTIN_RECIPES.find(r => r.keys.some(k => q.includes(k)));
   if (builtIn) {
-    return { source: 'базы рецептов', name: builtIn.name, servings: builtIn.servings, ingredients: builtIn.ingredients };
+    return {
+      source: 'базы рецептов',
+      name: builtIn.name,
+      servings: builtIn.servings,
+      ingredients: builtIn.ingredients
+    };
   }
 
-  // 3. Ищем в интернете (переводим ключевое слово на английский при необходимости)
-  let searchTerm = dishName.trim();
-  for (const [ruKey, enVal] of Object.entries(RU_TO_EN_DISHES)) {
-    if (q.includes(ruKey)) {
-      searchTerm = enVal;
-      break;
-    }
+  // 3. ИИ-поиск через Supabase Edge Function (find-recipe)
+  const { data, error } = await sb.functions.invoke('find-recipe', {
+    body: { dishName: dishName.trim(), servings: requestedServings }
+  });
+
+  if (error) {
+    throw new Error('Ошибка вызова ИИ-функции: ' + error.message);
+  }
+  if (data?.error) {
+    throw new Error('Ошибка внутри ИИ-функции: ' + data.error);
   }
 
-  try {
-    const url = 'https://' + 'themealdb.com' + '/api/json/v1/1/search.php?s=' + encodeURIComponent(searchTerm);
-    const resp = await fetch(url);
-    const data = await resp.json();
-    if (data && data.meals && data.meals[0]) {
-      const meal = data.meals[0];
-      const ings = [];
-      for (let i = 1; i <= 20; i++) {
-        const rawName = (meal[`strIngredient${i}`] || '').trim();
-        const measure = (meal[`strMeasure${i}`] || '').trim();
-        if (rawName) {
-          const numMatch = measure.match(/(\d+(\.\d+)?)/);
-          const qty = numMatch ? Number(numMatch[1]) : 1;
-          const unit = measure.toLowerCase().includes('ml') ? 'мл' : (measure.toLowerCase().includes('g') ? 'г' : 'шт');
-          ings.push({ name: translateIngToRu(rawName), qty, unit });
-        }
-      }
-      if (ings.length > 0) {
-        return { source: 'интернета', name: dishName.trim(), servings: 2, ingredients: ings };
-      }
-    }
-  } catch (e) {}
+  if (data && Array.isArray(data.ingredients) && data.ingredients.length > 0) {
+    const cleanRec = {
+      id: 'rec-ai-' + Date.now(),
+      family_id: state.familyId,
+      name: data.name || dishName.trim(),
+      servings: Number(data.servings || requestedServings),
+      ingredients: data.ingredients
+    };
+
+    state.recipes.push(cleanRec);
+    await sb.from('recipes').insert(cleanRec);
+
+    return {
+      source: 'ИИ-поиска (и сохранено в Рецепты)',
+      name: cleanRec.name,
+      servings: cleanRec.servings,
+      ingredients: cleanRec.ingredients
+    };
+  }
 
   return null;
 }
+
 
 async function resolveRecipeForDish(dishName) {
   const q = dishName.trim().toLowerCase();
@@ -292,7 +305,7 @@ async function resolveRecipeForDish(dishName) {
 
 // Главный алгоритм Режима 2: анализ рецепта + сверка со схронами (с учётом сроков годности) + добавление в Базовый список
 async function runMode2RecipeAnalysis(dishName, targetServings, mealDateISO) {
-  const recipe = await resolveRecipeForDish(dishName);
+  const recipe = await resolveRecipeForDish(dishName, targetServings);
   if (!recipe) {
     return `Блюдо «${dishName}» добавлено в календарь. Рецепт не найден автоматически — вы можете завести его во вкладке «Рецепты».`;
   }
